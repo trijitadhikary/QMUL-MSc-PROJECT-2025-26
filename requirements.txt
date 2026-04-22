@@ -1,1 +1,7 @@
-# Add project dependencies here, one per line.
+causal-learn
+networkx
+numpy
+pandas
+pytest
+scikit-learn
+scipy
