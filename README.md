@@ -1,4 +1,8 @@
-# Causal Discovery Project
+# QMUL-MSc-PROJECT-2025-26
+
+Improving Causal Discovery under Noisy Data and Partial Prior Knowledge.
+
+## Project Scaffold
 
 Minimal Python scaffold for experimenting with causal discovery workflows.
 
