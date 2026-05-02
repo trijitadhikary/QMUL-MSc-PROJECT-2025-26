@@ -1,0 +1,321 @@
+"""Soft-prior-augmented greedy score-based causal discovery (GES variant).
+
+Implements a greedy DAG search that maximises a combined score:
+
+    S_total(G | D) = BIC(G | D) − Σ_{(i,j)∈P} λ_ij · I[G violates prior (i,j)]
+
+where the BIC term rewards data fit and the prior penalty term reduces the
+score whenever the graph violates a stated prior belief.
+
+The search follows the standard greedy hill-climbing pattern used in GES:
+
+1. Start with an empty DAG.
+2. Repeatedly apply the single-edge operation (add / remove / reverse) that
+   most increases S_total, subject to acyclicity.
+3. Stop when no improving operation exists.
+
+The BIC local score for node j with parent set PA(j) under a linear Gaussian
+SEM is:
+
+    BIC_j = −(n/2) · log(RSS_j / n) − (|PA(j)| + 1) / 2 · log(n)
+
+where RSS_j is the residual sum of squares from an OLS regression of X_j on
+its parents (plus intercept).  The global BIC is the sum of local scores.
+
+This is a greedy local-search approximation of GES; it operates on DAGs
+(not CPDAGs) and does not implement the full equivalence-class moves of the
+original GES algorithm.  It faithfully captures the proposed soft-prior
+scoring framework and serves as the score-based counterpart to the
+continuous SoftPriorNOTEARS approach.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from src.generators.linear_gaussian import SyntheticDataset
+from src.generators.prior_knowledge import PriorKnowledgeSet
+from src.models.result import AlgorithmResult
+
+
+# ---------------------------------------------------------------------------
+# BIC local scoring (linear Gaussian)
+# ---------------------------------------------------------------------------
+
+def _bic_local(X: np.ndarray, j: int, parents: list[int]) -> float:
+	"""BIC local score for node j given parent set.
+
+	Parameters
+	----------
+	X:
+		Data matrix (n × d).
+	j:
+		Index of the target node.
+	parents:
+		Indices of current parent nodes for j.
+
+	Returns
+	-------
+	float
+		Local BIC score (higher is better).
+	"""
+	n = X.shape[0]
+	y = X[:, j]
+	if len(parents) == 0:
+		rss = float(np.sum((y - y.mean()) ** 2))
+		k = 1
+	else:
+		X_pa = np.column_stack([X[:, parents], np.ones(n)])
+		beta, _, _, _ = np.linalg.lstsq(X_pa, y, rcond=None)
+		residuals = y - X_pa @ beta
+		rss = float(np.sum(residuals ** 2))
+		k = len(parents) + 1  # parent weights + intercept
+
+	rss = max(rss, 1e-10)  # numerical guard
+	return -(n / 2.0) * np.log(rss / n) - (k / 2.0) * np.log(n)
+
+
+def _bic_total(X: np.ndarray, adj: np.ndarray) -> float:
+	"""Sum of local BIC scores over all nodes."""
+	d = adj.shape[0]
+	score = 0.0
+	for j in range(d):
+		parents = list(np.where(adj[:, j] == 1)[0])
+		score += _bic_local(X, j, parents)
+	return score
+
+
+# ---------------------------------------------------------------------------
+# Prior penalty (discrete)
+# ---------------------------------------------------------------------------
+
+def _prior_penalty(adj: np.ndarray, priors: PriorKnowledgeSet) -> float:
+	"""Total prior penalty for a binary adjacency matrix.
+
+	A statement is violated when:
+	  - ``edge_present=True``  and adj[i, j] = 0  (claimed edge is missing)
+	  - ``edge_present=False`` and adj[i, j] = 1  (forbidden edge is present)
+
+	Each violation contributes its confidence weight λ_ij to the penalty.
+
+	Returns a non-negative float; subtracted from the BIC in S_total.
+	"""
+	penalty = 0.0
+	for s in priors.statements:
+		edge_in_graph = bool(adj[s.i, s.j])
+		violated = (s.edge_present and not edge_in_graph) or (
+			not s.edge_present and edge_in_graph
+		)
+		if violated:
+			penalty += s.confidence
+	return penalty
+
+
+def _delta_prior_penalty(
+	adj: np.ndarray,
+	priors: PriorKnowledgeSet,
+	i: int,
+	j: int,
+	new_val: int,
+) -> float:
+	"""Change in prior penalty if adj[i, j] is set to new_val."""
+	delta = 0.0
+	for s in priors.statements:
+		if s.i != i or s.j != j:
+			continue
+		old_violated = (s.edge_present and not adj[i, j]) or (
+			not s.edge_present and adj[i, j]
+		)
+		new_violated = (s.edge_present and not new_val) or (
+			not s.edge_present and new_val
+		)
+		if old_violated and not new_violated:
+			delta -= s.confidence  # penalty reduced
+		elif not old_violated and new_violated:
+			delta += s.confidence  # penalty increased
+	return delta
+
+
+# ---------------------------------------------------------------------------
+# Acyclicity check
+# ---------------------------------------------------------------------------
+
+def _is_acyclic(adj: np.ndarray) -> bool:
+	"""Check DAG property via topological sort (Kahn's algorithm)."""
+	d = adj.shape[0]
+	in_degree = adj.sum(axis=0).copy()
+	queue = [v for v in range(d) if in_degree[v] == 0]
+	visited = 0
+	while queue:
+		v = queue.pop()
+		visited += 1
+		for u in range(d):
+			if adj[v, u] == 1:
+				in_degree[u] -= 1
+				if in_degree[u] == 0:
+					queue.append(u)
+	return visited == d
+
+
+# ---------------------------------------------------------------------------
+# Greedy hill-climbing search
+# ---------------------------------------------------------------------------
+
+def _greedy_dag_search(
+	X: np.ndarray,
+	priors: PriorKnowledgeSet,
+	prior_scale: float,
+) -> np.ndarray:
+	"""Greedy hill-climbing maximising BIC − prior_scale · prior_penalty.
+
+	Considers three operations at each step:
+	  - Add edge i → j (if not present and result is acyclic)
+	  - Remove edge i → j (if present)
+	  - Reverse edge i → j to j → i (if present and result is acyclic)
+
+	Stops when no single-edge operation improves the total score.
+	"""
+	n, d = X.shape
+	adj = np.zeros((d, d), dtype=int)
+
+	# Cache current local BIC scores.
+	local_scores = [_bic_local(X, j, []) for j in range(d)]
+	current_penalty = _prior_penalty(adj, priors)
+
+	def total_score() -> float:
+		return sum(local_scores) - prior_scale * current_penalty
+
+	improved = True
+	while improved:
+		improved = False
+		best_delta = 0.0
+		best_op: tuple | None = None  # ("add"/"remove"/"reverse", i, j)
+
+		for i in range(d):
+			for j in range(d):
+				if i == j:
+					continue
+
+				# ---------- ADD edge i → j ----------
+				if adj[i, j] == 0:
+					adj[i, j] = 1
+					if _is_acyclic(adj):
+						new_parents_j = list(np.where(adj[:, j] == 1)[0])
+						delta_bic = (
+							_bic_local(X, j, new_parents_j) - local_scores[j]
+						)
+						delta_pen = _delta_prior_penalty(adj, priors, i, j, 1)
+						delta = delta_bic - prior_scale * delta_pen
+						if delta > best_delta:
+							best_delta = delta
+							best_op = ("add", i, j)
+					adj[i, j] = 0
+
+				# ---------- REMOVE edge i → j ----------
+				elif adj[i, j] == 1:
+					adj[i, j] = 0
+					new_parents_j = list(np.where(adj[:, j] == 1)[0])
+					delta_bic = (
+						_bic_local(X, j, new_parents_j) - local_scores[j]
+					)
+					delta_pen = _delta_prior_penalty(adj, priors, i, j, 0)
+					delta = delta_bic - prior_scale * delta_pen
+					if delta > best_delta:
+						best_delta = delta
+						best_op = ("remove", i, j)
+					adj[i, j] = 1
+
+					# ---------- REVERSE edge i → j → j → i ----------
+					adj[i, j] = 0
+					adj[j, i] = 1
+					if _is_acyclic(adj):
+						new_parents_j = list(np.where(adj[:, j] == 1)[0])
+						new_parents_i = list(np.where(adj[:, i] == 1)[0])
+						delta_bic = (
+							_bic_local(X, j, new_parents_j) - local_scores[j]
+							+ _bic_local(X, i, new_parents_i) - local_scores[i]
+						)
+						delta_pen = (
+							_delta_prior_penalty(adj, priors, i, j, 0)
+							+ _delta_prior_penalty(adj, priors, j, i, 1)
+						)
+						delta = delta_bic - prior_scale * delta_pen
+						if delta > best_delta:
+							best_delta = delta
+							best_op = ("reverse", i, j)
+					adj[i, j] = 1
+					adj[j, i] = 0
+
+		# Apply best operation found.
+		if best_op is not None:
+			op, i, j = best_op
+			if op == "add":
+				adj[i, j] = 1
+				local_scores[j] = _bic_local(
+					X, j, list(np.where(adj[:, j] == 1)[0])
+				)
+			elif op == "remove":
+				adj[i, j] = 0
+				local_scores[j] = _bic_local(
+					X, j, list(np.where(adj[:, j] == 1)[0])
+				)
+			elif op == "reverse":
+				adj[i, j] = 0
+				adj[j, i] = 1
+				local_scores[j] = _bic_local(
+					X, j, list(np.where(adj[:, j] == 1)[0])
+				)
+				local_scores[i] = _bic_local(
+					X, i, list(np.where(adj[:, i] == 1)[0])
+				)
+			current_penalty = _prior_penalty(adj, priors)
+			improved = True
+
+	return adj
+
+
+# ---------------------------------------------------------------------------
+# Public wrapper
+# ---------------------------------------------------------------------------
+
+def run_soft_prior_ges(
+	dataset: SyntheticDataset,
+	priors: PriorKnowledgeSet,
+	prior_scale: float = 1.0,
+) -> AlgorithmResult:
+	"""Run soft-prior greedy score-based search on a pre-generated dataset.
+
+	The combined score maximised is:
+
+	    S_total(G | D) = BIC(G | D) − prior_scale · Σ λ_ij · I[violated]
+
+	Parameters
+	----------
+	dataset:
+		A ``SyntheticDataset`` — clean or noise-injected.
+	priors:
+		``PriorKnowledgeSet`` from ``generate_prior_knowledge``.
+	prior_scale:
+		Global multiplier for the prior penalty term.  Set to 0 to recover
+		standard greedy BIC search (equivalent to NOTEARS-free GES).
+		Higher values give more weight to prior beliefs over data evidence.
+
+	Returns
+	-------
+	AlgorithmResult
+		Standardised result with binary estimated adjacency matrix.
+	"""
+	if prior_scale < 0:
+		raise ValueError("prior_scale must be non-negative.")
+
+	X = dataset.data.to_numpy(dtype=float)
+
+	adj = _greedy_dag_search(X=X, priors=priors, prior_scale=prior_scale)
+
+	return AlgorithmResult(
+		algorithm="SoftPriorGES",
+		estimated_adjacency=adj,
+		true_adjacency=dataset.adjacency,
+		data=dataset.data,
+		node_names=dataset.node_names,
+	)

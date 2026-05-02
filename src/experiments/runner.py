@@ -1,0 +1,383 @@
+"""Experiment runner for causal discovery parameter sweeps.
+
+Supports sweeping over:
+  - noise levels (SNR)
+  - prior error rates (reliability of domain knowledge)
+  - prior coverage fractions
+  - algorithms: PC, GES, NOTEARS, SoftPriorGES, SoftPriorNOTEARS
+  - data generators: linear, nonlinear (tanh / quadratic / cubic)
+
+Each experimental condition is described by an ``ExperimentConfig``.
+A full sweep runs many configs and collects ``RunResult`` objects that
+can be converted to a pandas DataFrame for analysis.
+"""
+
+from __future__ import annotations
+
+import traceback
+from dataclasses import asdict, dataclass, field
+from typing import Literal
+
+import numpy as np
+import pandas as pd
+
+from src.generators.linear_gaussian import generate_linear_gaussian_dag_data, inject_noise
+from src.generators.nonlinear_gaussian import generate_nonlinear_dag_data
+from src.generators.prior_knowledge import PriorKnowledgeSet, generate_prior_knowledge
+from src.models.ges import run_ges
+from src.models.notears import run_notears
+from src.models.pc import run_pc
+from src.models.result import AlgorithmResult
+from src.models.soft_prior_ges import run_soft_prior_ges
+from src.models.soft_prior_notears import run_soft_prior_notears
+from src.utils.metrics import StructuralMetrics, compute_structural_metrics
+
+
+# ---------------------------------------------------------------------------
+# Experiment configuration
+# ---------------------------------------------------------------------------
+
+Algorithm = Literal["PC", "GES", "NOTEARS", "SoftPriorGES", "SoftPriorNOTEARS"]
+DataMechanism = Literal["linear", "tanh", "quadratic", "cubic"]
+
+
+@dataclass(frozen=True)
+class ExperimentConfig:
+	"""Full specification of one experimental condition.
+
+	Parameters
+	----------
+	n_samples:
+		Number of observations to generate.
+	n_nodes:
+		Number of variables in the DAG.
+	edge_prob:
+		Bernoulli edge probability for random DAG generation.
+	mechanism:
+		Data-generating mechanism: ``"linear"`` or a nonlinear variant.
+	snr:
+		Signal-to-noise ratio for noise injection.  ``None`` means no noise
+		is added beyond the generator's internal noise.
+	algorithm:
+		Which algorithm to run.
+	prior_coverage:
+		Fraction of directed pairs with a prior statement (used by soft-prior
+		algorithms; ignored for PC, GES, NOTEARS baselines).
+	prior_error_rate:
+		Fraction of prior statements that are deliberately incorrect.
+	prior_confidence_scheme:
+		How confidence weights are assigned: ``"fixed"``, ``"uniform_random"``,
+		or ``"tiered"``.
+	prior_scale:
+		Global multiplier for the prior penalty (soft-prior methods only).
+	dag_seed:
+		Seed for DAG and data generation.
+	prior_seed:
+		Seed for prior knowledge generation.
+	"""
+	n_samples: int = 500
+	n_nodes: int = 5
+	edge_prob: float = 0.3
+	mechanism: DataMechanism = "linear"
+	snr: float | None = None
+	algorithm: Algorithm = "PC"
+	prior_coverage: float = 1.0
+	prior_error_rate: float = 0.0
+	prior_confidence_scheme: str = "fixed"
+	prior_scale: float = 1.0
+	dag_seed: int = 7
+	prior_seed: int = 0
+
+
+# ---------------------------------------------------------------------------
+# Run result
+# ---------------------------------------------------------------------------
+
+@dataclass
+class RunResult:
+	"""Metrics and metadata for one completed experiment run.
+
+	All ``StructuralMetrics`` fields are flattened at the top level so the
+	object can be serialised to a dict / DataFrame row directly.
+	"""
+	# Config echo
+	n_samples: int
+	n_nodes: int
+	edge_prob: float
+	mechanism: str
+	snr: float | None
+	algorithm: str
+	prior_coverage: float
+	prior_error_rate: float
+	prior_confidence_scheme: str
+	prior_scale: float
+	dag_seed: int
+	prior_seed: int
+
+	# Metrics
+	shd: int = 0
+	adjacency_precision: float = 0.0
+	adjacency_recall: float = 0.0
+	adjacency_f1: float = 0.0
+	orientation_precision: float = 0.0
+	orientation_recall: float = 0.0
+	orientation_f1: float = 0.0
+	n_true_edges: int = 0
+	n_estimated_edges: int = 0
+
+	# Status
+	success: bool = True
+	error_message: str = ""
+
+	def to_dict(self) -> dict:
+		return asdict(self)
+
+
+# ---------------------------------------------------------------------------
+# Single-run executor
+# ---------------------------------------------------------------------------
+
+def run_single(config: ExperimentConfig) -> RunResult:
+	"""Execute one experimental condition and return metrics.
+
+	Parameters
+	----------
+	config:
+		Full specification of the condition to run.
+
+	Returns
+	-------
+	RunResult
+		Metrics and metadata.  On algorithm failure, ``success=False`` and
+		``error_message`` contains the traceback; all metric fields are 0.
+	"""
+	# Base fields copied from config for the result row.
+	base = dict(
+		n_samples=config.n_samples,
+		n_nodes=config.n_nodes,
+		edge_prob=config.edge_prob,
+		mechanism=config.mechanism,
+		snr=config.snr,
+		algorithm=config.algorithm,
+		prior_coverage=config.prior_coverage,
+		prior_error_rate=config.prior_error_rate,
+		prior_confidence_scheme=config.prior_confidence_scheme,
+		prior_scale=config.prior_scale,
+		dag_seed=config.dag_seed,
+		prior_seed=config.prior_seed,
+	)
+
+	try:
+		# 1. Generate data
+		if config.mechanism == "linear":
+			dataset = generate_linear_gaussian_dag_data(
+				n_samples=config.n_samples,
+				n_nodes=config.n_nodes,
+				edge_prob=config.edge_prob,
+				seed=config.dag_seed,
+			)
+		else:
+			dataset = generate_nonlinear_dag_data(
+				n_samples=config.n_samples,
+				n_nodes=config.n_nodes,
+				edge_prob=config.edge_prob,
+				mechanism=config.mechanism,  # type: ignore[arg-type]
+				seed=config.dag_seed,
+			)
+
+		# 2. Inject noise if requested
+		if config.snr is not None:
+			dataset = inject_noise(dataset, snr=config.snr, seed=config.dag_seed)
+
+		# 3. Generate priors (needed for soft-prior methods; generated anyway
+		#    so the same prior seed is used consistently across algorithms)
+		priors: PriorKnowledgeSet = generate_prior_knowledge(
+			dataset.adjacency,
+			coverage=config.prior_coverage,
+			error_rate=config.prior_error_rate,
+			confidence_scheme=config.prior_confidence_scheme,  # type: ignore[arg-type]
+			seed=config.prior_seed,
+		)
+
+		# 4. Run algorithm
+		result: AlgorithmResult
+		if config.algorithm == "PC":
+			result = run_pc(dataset)
+		elif config.algorithm == "GES":
+			result = run_ges(dataset)
+		elif config.algorithm == "NOTEARS":
+			result = run_notears(dataset)
+		elif config.algorithm == "SoftPriorGES":
+			result = run_soft_prior_ges(dataset, priors, prior_scale=config.prior_scale)
+		elif config.algorithm == "SoftPriorNOTEARS":
+			result = run_soft_prior_notears(dataset, priors, prior_scale=config.prior_scale)
+		else:
+			raise ValueError(f"Unknown algorithm: {config.algorithm!r}")
+
+		# 5. Compute metrics
+		metrics: StructuralMetrics = compute_structural_metrics(
+			result.true_adjacency, result.estimated_adjacency
+		)
+
+		return RunResult(
+			**base,
+			shd=metrics.shd,
+			adjacency_precision=metrics.adjacency_precision,
+			adjacency_recall=metrics.adjacency_recall,
+			adjacency_f1=metrics.adjacency_f1,
+			orientation_precision=metrics.orientation_precision,
+			orientation_recall=metrics.orientation_recall,
+			orientation_f1=metrics.orientation_f1,
+			n_true_edges=metrics.n_true_edges,
+			n_estimated_edges=metrics.n_estimated_edges,
+			success=True,
+		)
+
+	except Exception:  # noqa: BLE001
+		return RunResult(
+			**base,
+			success=False,
+			error_message=traceback.format_exc(),
+		)
+
+
+# ---------------------------------------------------------------------------
+# Parameter sweep
+# ---------------------------------------------------------------------------
+
+def run_sweep(
+	configs: list[ExperimentConfig],
+	verbose: bool = True,
+) -> pd.DataFrame:
+	"""Run a list of experiment configs and return results as a DataFrame.
+
+	Parameters
+	----------
+	configs:
+		List of ``ExperimentConfig`` objects to run sequentially.
+	verbose:
+		If ``True``, print progress and flag any failed runs.
+
+	Returns
+	-------
+	pd.DataFrame
+		One row per config.  All ``RunResult`` fields are columns.
+	"""
+	results: list[dict] = []
+	n = len(configs)
+	for idx, cfg in enumerate(configs, start=1):
+		if verbose:
+			print(f"[{idx:>4}/{n}] {cfg.algorithm:20s} snr={cfg.snr!s:>6}  "
+				  f"err={cfg.prior_error_rate:.2f}  seed={cfg.dag_seed}", end="  ")
+		run = run_single(cfg)
+		if verbose:
+			if run.success:
+				print(f"SHD={run.shd:>3}  adjF1={run.adjacency_f1:.3f}  oriF1={run.orientation_f1:.3f}")
+			else:
+				print("FAILED")
+		results.append(run.to_dict())
+
+	return pd.DataFrame(results)
+
+
+# ---------------------------------------------------------------------------
+# Convenience: build standard sweep configs
+# ---------------------------------------------------------------------------
+
+def build_noise_sweep(
+	snr_values: list[float | None],
+	algorithms: list[Algorithm],
+	n_samples: int = 500,
+	n_nodes: int = 5,
+	edge_prob: float = 0.3,
+	mechanism: DataMechanism = "linear",
+	prior_coverage: float = 0.8,
+	prior_error_rate: float = 0.1,
+	prior_scale: float = 1.0,
+	seeds: list[int] | None = None,
+) -> list[ExperimentConfig]:
+	"""Build configs sweeping over SNR values for all specified algorithms.
+
+	Parameters
+	----------
+	snr_values:
+		List of SNR levels to test.  ``None`` means no injected noise.
+	algorithms:
+		Algorithms to include in the sweep.
+	seeds:
+		DAG seeds for repeated runs.  Defaults to ``[7]`` (single run).
+
+	Returns
+	-------
+	list[ExperimentConfig]
+		One config per (snr, algorithm, seed) combination.
+	"""
+	if seeds is None:
+		seeds = [7]
+	configs: list[ExperimentConfig] = []
+	for seed in seeds:
+		for snr in snr_values:
+			for alg in algorithms:
+				configs.append(ExperimentConfig(
+					n_samples=n_samples,
+					n_nodes=n_nodes,
+					edge_prob=edge_prob,
+					mechanism=mechanism,
+					snr=snr,
+					algorithm=alg,
+					prior_coverage=prior_coverage,
+					prior_error_rate=prior_error_rate,
+					prior_scale=prior_scale,
+					dag_seed=seed,
+					prior_seed=seed,
+				))
+	return configs
+
+
+def build_prior_quality_sweep(
+	error_rates: list[float],
+	algorithms: list[Algorithm],
+	snr: float | None = 2.0,
+	n_samples: int = 500,
+	n_nodes: int = 5,
+	edge_prob: float = 0.3,
+	mechanism: DataMechanism = "linear",
+	prior_coverage: float = 0.8,
+	prior_scale: float = 1.0,
+	seeds: list[int] | None = None,
+) -> list[ExperimentConfig]:
+	"""Build configs sweeping over prior error rates for all specified algorithms.
+
+	Parameters
+	----------
+	error_rates:
+		List of prior error rates to test (0.0 = perfect, 0.5 = random).
+	algorithms:
+		Algorithms to include.
+	seeds:
+		DAG seeds for repeated runs.  Defaults to ``[7]``.
+
+	Returns
+	-------
+	list[ExperimentConfig]
+	"""
+	if seeds is None:
+		seeds = [7]
+	configs: list[ExperimentConfig] = []
+	for seed in seeds:
+		for err in error_rates:
+			for alg in algorithms:
+				configs.append(ExperimentConfig(
+					n_samples=n_samples,
+					n_nodes=n_nodes,
+					edge_prob=edge_prob,
+					mechanism=mechanism,
+					snr=snr,
+					algorithm=alg,
+					prior_coverage=prior_coverage,
+					prior_error_rate=err,
+					prior_scale=prior_scale,
+					dag_seed=seed,
+					prior_seed=seed,
+				))
+	return configs
