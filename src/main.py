@@ -12,15 +12,38 @@ For full parameter sweeps, import ``build_noise_sweep``,
 
 from __future__ import annotations
 
+import argparse
+
 from src.experiments.runner import (
 	build_noise_sweep,
 	run_sweep,
 )
 
 _ALL_ALGORITHMS = ["PC", "GES", "NOTEARS", "SoftPriorGES", "SoftPriorNOTEARS"]
+_SAVE_GENERATED_DATA = False
+_GENERATED_DATA_DIR = "data/generated"
 
 
-def main() -> None:
+def _build_arg_parser() -> argparse.ArgumentParser:
+	parser = argparse.ArgumentParser(description="Run demo causal discovery sweep.")
+	parser.add_argument(
+		"-s",
+		"--save-data",
+		action="store_true",
+		help="Save generated datasets and adjacency matrices as CSV files.",
+	)
+	parser.add_argument(
+		"-o",
+		"--output-dir",
+		default=_GENERATED_DATA_DIR,
+		help="Directory for generated CSV files when --save-data is enabled.",
+	)
+	return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+	args = _build_arg_parser().parse_args(argv)
+
 	print("=== Causal Discovery Demo Sweep ===\n")
 
 	configs = build_noise_sweep(
@@ -35,7 +58,16 @@ def main() -> None:
 		seeds=[7, 42],
 	)
 
-	df = run_sweep(configs, verbose=True)
+	df = run_sweep(
+		configs,
+		verbose=True,
+		save_generated_data=args.save_data or _SAVE_GENERATED_DATA,
+		output_dir=args.output_dir,
+	)
+
+	if args.save_data or _SAVE_GENERATED_DATA:
+		print(f"\nGenerated datasets saved to: {args.output_dir}")
+
 
 	print("\n=== Summary (mean over seeds) ===")
 	summary = (

@@ -110,6 +110,21 @@ def test_run_sweep_columns_present():
 		assert col in df.columns
 
 
+def test_run_sweep_optional_csv_saving(tmp_path):
+	cfg = ExperimentConfig(n_samples=80, n_nodes=4, algorithm="GES", dag_seed=5)
+	df = run_sweep(
+		[cfg],
+		verbose=False,
+		save_generated_data=True,
+		output_dir=tmp_path,
+	)
+	assert len(df) == 1
+	data_files = list(tmp_path.glob("*_data.csv"))
+	adj_files = list(tmp_path.glob("*_adjacency.csv"))
+	assert len(data_files) == 1
+	assert len(adj_files) == 1
+
+
 # ---------------------------------------------------------------------------
 # Sweep builders
 # ---------------------------------------------------------------------------

@@ -15,8 +15,15 @@ can be converted to a pandas DataFrame for analysis.
 from __future__ import annotations
 
 import traceback
+import sys
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Literal
+
+if __package__ in {None, ""}:
+	project_root = Path(__file__).resolve().parents[2]
+	if str(project_root) not in sys.path:
+		sys.path.insert(0, str(project_root))
 
 import numpy as np
 import pandas as pd
@@ -151,6 +158,15 @@ def run_single(config: ExperimentConfig) -> RunResult:
 		Metrics and metadata.  On algorithm failure, ``success=False`` and
 		``error_message`` contains the traceback; all metric fields are 0.
 	"""
+	return _run_single_internal(config)
+
+
+def _run_single_internal(
+	config: ExperimentConfig,
+	data_csv_path: Path | None = None,
+	adjacency_csv_path: Path | None = None,
+) -> RunResult:
+	"""Internal single-run executor with optional dataset export paths."""
 	# Base fields copied from config for the result row.
 	base = dict(
 		n_samples=config.n_samples,
@@ -188,6 +204,19 @@ def run_single(config: ExperimentConfig) -> RunResult:
 		# 2. Inject noise if requested
 		if config.snr is not None:
 			dataset = inject_noise(dataset, snr=config.snr, seed=config.dag_seed)
+
+		# Optional debug/export hook: persist generated observations and DAG.
+		if data_csv_path is not None:
+			data_csv_path.parent.mkdir(parents=True, exist_ok=True)
+			dataset.data.to_csv(data_csv_path, index=False)
+		if adjacency_csv_path is not None:
+			adjacency_csv_path.parent.mkdir(parents=True, exist_ok=True)
+			adj_df = pd.DataFrame(
+				dataset.adjacency,
+				index=dataset.node_names,
+				columns=dataset.node_names,
+			)
+			adj_df.to_csv(adjacency_csv_path)
 
 		# 3. Generate priors (needed for soft-prior methods; generated anyway
 		#    so the same prior seed is used consistently across algorithms)
@@ -241,6 +270,15 @@ def run_single(config: ExperimentConfig) -> RunResult:
 		)
 
 
+def _format_for_filename(value: object) -> str:
+	"""Create a filesystem-friendly token from a config value."""
+	text = str(value).strip().lower().replace(" ", "_")
+	text = text.replace(".", "p").replace("/", "-").replace("\\", "-")
+	if text == "none":
+		return "none"
+	return "".join(ch if (ch.isalnum() or ch in "-_") else "-" for ch in text)
+
+
 # ---------------------------------------------------------------------------
 # Parameter sweep
 # ---------------------------------------------------------------------------
@@ -248,6 +286,8 @@ def run_single(config: ExperimentConfig) -> RunResult:
 def run_sweep(
 	configs: list[ExperimentConfig],
 	verbose: bool = True,
+	save_generated_data: bool = False,
+	output_dir: str | Path = "data/generated",
 ) -> pd.DataFrame:
 	"""Run a list of experiment configs and return results as a DataFrame.
 
@@ -257,6 +297,11 @@ def run_sweep(
 		List of ``ExperimentConfig`` objects to run sequentially.
 	verbose:
 		If ``True``, print progress and flag any failed runs.
+	save_generated_data:
+		If ``True``, save each generated dataset and true adjacency matrix as CSV.
+	output_dir:
+		Destination folder for generated CSV files when
+		``save_generated_data=True``.
 
 	Returns
 	-------
@@ -265,11 +310,30 @@ def run_sweep(
 	"""
 	results: list[dict] = []
 	n = len(configs)
+	base_output_dir = Path(output_dir)
 	for idx, cfg in enumerate(configs, start=1):
 		if verbose:
 			print(f"[{idx:>4}/{n}] {cfg.algorithm:20s} snr={cfg.snr!s:>6}  "
 				  f"err={cfg.prior_error_rate:.2f}  seed={cfg.dag_seed}", end="  ")
-		run = run_single(cfg)
+
+		data_csv_path: Path | None = None
+		adjacency_csv_path: Path | None = None
+		if save_generated_data:
+			stem = (
+				f"run_{idx:04d}"
+				f"_alg-{_format_for_filename(cfg.algorithm)}"
+				f"_mech-{_format_for_filename(cfg.mechanism)}"
+				f"_snr-{_format_for_filename(cfg.snr)}"
+				f"_seed-{cfg.dag_seed}"
+			)
+			data_csv_path = base_output_dir / f"{stem}_data.csv"
+			adjacency_csv_path = base_output_dir / f"{stem}_adjacency.csv"
+
+		run = _run_single_internal(
+			cfg,
+			data_csv_path=data_csv_path,
+			adjacency_csv_path=adjacency_csv_path,
+		)
 		if verbose:
 			if run.success:
 				print(f"SHD={run.shd:>3}  adjF1={run.adjacency_f1:.3f}  oriF1={run.orientation_f1:.3f}")
