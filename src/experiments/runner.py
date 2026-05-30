@@ -77,6 +77,12 @@ class ExperimentConfig:
 		or ``"tiered"``.
 	prior_scale:
 		Global multiplier for the prior penalty (soft-prior methods only).
+	notears_lambda1:
+		L1 regularisation strength for NOTEARS-based methods.
+	notears_present_sharpness:
+		α in exp(−α·w²) for NOTEARS "present" prior penalty.
+	notears_w_threshold:
+		Post-processing threshold: weights below this are zeroed.
 	dag_seed:
 		Seed for DAG and data generation.
 	prior_seed:
@@ -92,6 +98,9 @@ class ExperimentConfig:
 	prior_error_rate: float = 0.0
 	prior_confidence_scheme: str = "fixed"
 	prior_scale: float = 1.0
+	notears_lambda1: float = 0.1
+	notears_present_sharpness: float = 2.0
+	notears_w_threshold: float = 0.3
 	dag_seed: int = 7
 	prior_seed: int = 0
 
@@ -118,6 +127,9 @@ class RunResult:
 	prior_error_rate: float
 	prior_confidence_scheme: str
 	prior_scale: float
+	notears_lambda1: float
+	notears_present_sharpness: float
+	notears_w_threshold: float
 	dag_seed: int
 	prior_seed: int
 
@@ -179,6 +191,9 @@ def _run_single_internal(
 		prior_error_rate=config.prior_error_rate,
 		prior_confidence_scheme=config.prior_confidence_scheme,
 		prior_scale=config.prior_scale,
+		notears_lambda1=config.notears_lambda1,
+		notears_present_sharpness=config.notears_present_sharpness,
+		notears_w_threshold=config.notears_w_threshold,
 		dag_seed=config.dag_seed,
 		prior_seed=config.prior_seed,
 	)
@@ -239,7 +254,13 @@ def _run_single_internal(
 		elif config.algorithm == "SoftPriorGES":
 			result = run_soft_prior_ges(dataset, priors, prior_scale=config.prior_scale)
 		elif config.algorithm == "SoftPriorNOTEARS":
-			result = run_soft_prior_notears(dataset, priors, prior_scale=config.prior_scale)
+			result = run_soft_prior_notears(
+				dataset, priors,
+				prior_scale=config.prior_scale,
+				lambda1=config.notears_lambda1,
+				present_sharpness=config.notears_present_sharpness,
+				w_threshold=config.notears_w_threshold,
+			)
 		else:
 			raise ValueError(f"Unknown algorithm: {config.algorithm!r}")
 
@@ -358,6 +379,9 @@ def build_noise_sweep(
 	prior_coverage: float = 0.8,
 	prior_error_rate: float = 0.1,
 	prior_scale: float = 1.0,
+	notears_lambda1: float = 0.1,
+	notears_present_sharpness: float = 2.0,
+	notears_w_threshold: float = 0.3,
 	seeds: list[int] | None = None,
 ) -> list[ExperimentConfig]:
 	"""Build configs sweeping over SNR values for all specified algorithms.
@@ -392,6 +416,9 @@ def build_noise_sweep(
 					prior_coverage=prior_coverage,
 					prior_error_rate=prior_error_rate,
 					prior_scale=prior_scale,
+					notears_lambda1=notears_lambda1,
+					notears_present_sharpness=notears_present_sharpness,
+					notears_w_threshold=notears_w_threshold,
 					dag_seed=seed,
 					prior_seed=seed,
 				))
@@ -408,6 +435,9 @@ def build_prior_quality_sweep(
 	mechanism: DataMechanism = "linear",
 	prior_coverage: float = 0.8,
 	prior_scale: float = 1.0,
+	notears_lambda1: float = 0.1,
+	notears_present_sharpness: float = 2.0,
+	notears_w_threshold: float = 0.3,
 	seeds: list[int] | None = None,
 ) -> list[ExperimentConfig]:
 	"""Build configs sweeping over prior error rates for all specified algorithms.
@@ -441,6 +471,9 @@ def build_prior_quality_sweep(
 					prior_coverage=prior_coverage,
 					prior_error_rate=err,
 					prior_scale=prior_scale,
+					notears_lambda1=notears_lambda1,
+					notears_present_sharpness=notears_present_sharpness,
+					notears_w_threshold=notears_w_threshold,
 					dag_seed=seed,
 					prior_seed=seed,
 				))

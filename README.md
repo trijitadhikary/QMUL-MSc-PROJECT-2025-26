@@ -75,6 +75,15 @@ tests/                           # pytest test suite (102 tests, all passing)
 |---|---|
 | `experiments/runner.py` | `ExperimentConfig` + `RunResult` dataclasses; `run_single()` for end-to-end single runs with error capture; `run_sweep()` returning a `pd.DataFrame`; `build_noise_sweep()` and `build_prior_quality_sweep()` for parameterised grid sweeps |
 
+The `ExperimentConfig` exposes tunable NOTEARS hyperparameters in addition to
+the standard settings:
+
+| Field | Default | Description |
+|---|---|---|
+| `notears_lambda1` | 0.1 | L1 sparsity on W |
+| `notears_present_sharpness` | 2.0 | α in `exp(-α·w²)` for "present" prior penalty |
+| `notears_w_threshold` | 0.3 | Post-processing: weights below this → 0 |
+
 ---
 
 ## Soft-Prior Scoring Framework
