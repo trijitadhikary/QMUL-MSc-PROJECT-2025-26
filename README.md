@@ -18,6 +18,7 @@ parameterised experiment runner with structural evaluation metrics.
 ## Repository Structure
 
 ```
+run_experiments.py               # Full experiment sweeps (noise sensitivity + prior quality)
 src/
   main.py                        # Entry point — runs a demo parameter sweep
   generators/
@@ -36,8 +37,8 @@ src/
     metrics.py                   # Structural evaluation metrics (SHD, P/R/F1)
   experiments/
     runner.py                    # Experiment runner and parameter sweep builders
-data/                            # Generated outputs (not tracked)
-tests/                           # pytest test suite (99 tests, all passing)
+data/                            # Generated outputs & sweep results (CSV)
+tests/                           # pytest test suite (102 tests, all passing)
 ```
 
 ---
@@ -115,14 +116,32 @@ pip install -r requirements.txt
 ## Run
 
 ```powershell
-# Demo sweep: linear + nonlinear data, SNR noise levels, all 5 algorithms
+# Demo sweep: 2 noise levels × 5 algorithms × 2 seeds (20 runs)
 python -m src.main
+
+# Demo sweep with data export
+python -m src.main --save-data --output-dir data/generated
+
+# Full experiment sweeps: noise sensitivity + prior quality (240 runs)
+python run_experiments.py
 ```
+
+### Experiment sweeps
+
+`run_experiments.py` runs two parameterised sweeps:
+
+- **Noise sensitivity** — 4 data mechanisms (linear, tanh, quadratic, cubic)
+  × 3 SNR levels (clean, SNR=2, SNR=1) × 3 algorithms × 5 seeds = **180 runs**
+- **Prior quality** — 4 prior error rates (0.0, 0.1, 0.3, 0.5) × 3 algorithms
+  × 5 seeds = **60 runs**
+
+Results are saved to `data/noise_sweep_results.csv` and
+`data/prior_quality_sweep_results.csv`.
 
 ## Test
 
 ```powershell
-pytest              # 99 tests, all passing
+pytest              # 102 tests, all passing
 pytest tests/ -v    # verbose
 ```
 
@@ -140,9 +159,9 @@ pytest tests/ -v    # verbose
 | `test_baselines.py` | 15 | PC, GES, NOTEARS wrappers and output validation |
 | `test_soft_prior_methods.py` | 14 | SoftPriorGES and SoftPriorNOTEARS |
 | `test_runner.py` | 15 | Configs, single runs, sweep builders, DataFrame output |
-| `test_main.py` | 1 | Smoke test for entry point |
+| `test_main.py` | 4 | Smoke test for entry point |
 | `test_pc_experiment.py` | 1 | Legacy PC experiment |
-| **Total** | **99** | **All passing** |
+| **Total** | **102** | **All passing** |
 
 ---
 
@@ -161,6 +180,7 @@ pytest tests/ -v    # verbose
 | Soft-Prior NOTEARS (proposed method) | Complete |
 | Soft-Prior GES (proposed method) | Complete |
 | Experiment runner + sweep builders | Complete |
-| Full test suite (99 tests) | Complete |
-| Experimental evaluation / results analysis | Pending |
+| Full test suite (102 tests) | Complete |
+| `run_experiments.py` sweep script | Complete |
+| Experimental evaluation / results analysis | In progress |
 
