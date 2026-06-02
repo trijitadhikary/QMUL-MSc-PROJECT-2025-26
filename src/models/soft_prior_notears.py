@@ -7,20 +7,31 @@ Extends the linear NOTEARS objective with a differentiable prior penalty term:
 where:
 
 * For **present** priors (prior claims edge i→j exists):
-      penalty_ij(W) = exp(−α · W[i,j]²)
-  This is high (≈ 1) when |W[i,j]| ≈ 0 (edge absent) and decays toward 0 as
-  the edge weight grows.  It acts as a soft attraction toward non-zero weights.
+      penalty_ij(W) = shape(W[i,j], α)
+  The shape function can be one of several options controlled by the
+  ``present_penalty_shape`` parameter:
+
+  ===============  ==========================  ===================================
+  Shape            Formula                     Gradient behaviour
+  ===============  ==========================  ===================================
+  ``"exp"``        exp(−α · w²)                Decays to 0; little signal at |w|>1
+  ``"1_minus_exp"`` 1 − exp(−α · w²)          Saturates at 1; sustained gradient
+  ``"log1p"``      log(1 + w²)                Logarithmic; gentle everywhere
+  ``"l1"``         sqrt(w² + ε) ≈ |w|         Constant gradient for all |w|>0
+  ===============  ==========================  ===================================
 
 * For **absent** priors (prior claims edge i→j is absent):
       penalty_ij(W) = W[i,j]²
   This is 0 when W[i,j] = 0 and increases with edge strength, penalising the
   optimiser for placing weight on forbidden edges.
 
-Both penalties are smooth and provide analytic gradients, allowing seamless
+All penalties are smooth and provide analytic gradients, allowing seamless
 integration into the augmented Lagrangian loop inherited from NOTEARS.
 """
 
 from __future__ import annotations
+
+from typing import Literal
 
 import numpy as np
 from scipy.linalg import expm
@@ -28,7 +39,11 @@ from scipy.optimize import minimize
 
 from src.generators.linear_gaussian import SyntheticDataset
 from src.generators.prior_knowledge import PriorKnowledgeSet
+from src.models.notears import _weights_to_adjacency
 from src.models.result import AlgorithmResult
+
+PresentPenaltyShape = Literal["exp", "1_minus_exp", "log1p", "l1"]
+PriorPenaltyMode = Literal["additive", "multiplicative"]
 
 
 # ---------------------------------------------------------------------------
@@ -39,6 +54,8 @@ def _prior_penalty_and_grad(
 	W: np.ndarray,
 	priors: PriorKnowledgeSet,
 	present_sharpness: float,
+	absent_penalty_scale: float = 1.0,
+	present_penalty_shape: PresentPenaltyShape = "exp",
 ) -> tuple[float, np.ndarray]:
 	"""Compute the total soft-prior penalty and its gradient w.r.t. W.
 
@@ -49,8 +66,14 @@ def _prior_penalty_and_grad(
 	priors:
 		Prior knowledge set produced by ``generate_prior_knowledge``.
 	present_sharpness:
-		α in exp(−α · W[i,j]²) for "present" priors.  Higher values make
-		the attraction to non-zero weights sharper.
+		α (shape parameter) for present penalties.  Interpretation depends
+		on ``present_penalty_shape`` (see module docstring).
+	absent_penalty_scale:
+		Multiplier on the confidence of *absent* (edge-forbidden) statements,
+		allowing asymmetric weighting between forward and reverse directional
+		priors.  1.0 = treat present and absent statements equally (default).
+	present_penalty_shape:
+		Shape function for present-prior penalties (default ``"exp"``).
 
 	Returns
 	-------
@@ -59,21 +82,35 @@ def _prior_penalty_and_grad(
 	"""
 	penalty = 0.0
 	grad = np.zeros_like(W)
+	eps = 1e-8
 
 	for s in priors.statements:
 		i, j, lam = s.i, s.j, s.confidence
 		w_ij = W[i, j]
+		w2 = w_ij ** 2
 		if s.edge_present:
-			# penalty = λ · exp(−α · w²)
-			# gradient w.r.t. w_ij = −2αλ · w · exp(−α · w²)
-			exp_term = np.exp(-present_sharpness * w_ij ** 2)
-			penalty += lam * exp_term
-			grad[i, j] += -2.0 * present_sharpness * lam * w_ij * exp_term
+			if present_penalty_shape == "exp":
+				exp_term = np.exp(-present_sharpness * w2)
+				penalty += lam * exp_term
+				grad[i, j] += -2.0 * present_sharpness * lam * w_ij * exp_term
+			elif present_penalty_shape == "1_minus_exp":
+				exp_term = np.exp(-present_sharpness * w2)
+				penalty += lam * (1.0 - exp_term)
+				grad[i, j] += 2.0 * present_sharpness * lam * w_ij * exp_term
+			elif present_penalty_shape == "log1p":
+				penalty += lam * np.log(1.0 + w2)
+				grad[i, j] += 2.0 * lam * w_ij / (1.0 + w2 + eps)
+			elif present_penalty_shape == "l1":
+				smoothed = np.sqrt(w2 + eps)
+				penalty += lam * smoothed
+				grad[i, j] += lam * w_ij / (smoothed + eps)
+			else:
+				raise ValueError(
+					f"Unknown present_penalty_shape: {present_penalty_shape!r}"
+				)
 		else:
-			# penalty = λ · w²
-			# gradient w.r.t. w_ij = 2λ · w
-			penalty += lam * w_ij ** 2
-			grad[i, j] += 2.0 * lam * w_ij
+			penalty += lam * absent_penalty_scale * w2
+			grad[i, j] += 2.0 * lam * absent_penalty_scale * w_ij
 
 	return penalty, grad
 
@@ -111,18 +148,41 @@ def _soft_prior_notears_linear(
 	lambda1: float,
 	prior_scale: float,
 	present_sharpness: float,
-	max_iter: int,
-	h_tol: float,
-	rho_max: float,
-	w_threshold: float,
+	absent_penalty_scale: float = 1.0,
+	present_penalty_shape: PresentPenaltyShape = "exp",
+	prior_penalty_mode: PriorPenaltyMode = "additive",
+	max_iter: int = 100,
+	h_tol: float = 1e-8,
+	rho_max: float = 1e16,
+	w_threshold: float = 0.3,
 ) -> np.ndarray:
-	"""Augmented Lagrangian loop with soft prior penalty (internal)."""
+	"""Augmented Lagrangian loop with soft prior penalty (internal).
+
+	``prior_penalty_mode`` controls how prior information enters the objective:
+
+	* ``"additive"`` (default): prior_scale · Σ λ_ij · penalty_ij(W) is added
+	  to the objective, with the standard scalar L1 term lambda₁ · ||W||₁.
+	* ``"multiplicative"``: no additive penalty.  Instead the L1 coefficient
+	  is modulated per edge: for present priors L1 is reduced (multiplied by
+	  max(0, 1 - prior_scale)), for absent priors it is increased (multiplied
+	  by 1 + prior_scale).  Edges with no prior use the base lambda₁.
+	"""
 	n, d = X.shape
 	W = np.random.default_rng(0).normal(0, 0.01 / max(d, 1), (d, d))
 	np.fill_diagonal(W, 0.0)
 	rho = 1.0
 	alpha = 0.0
 	h_prev = np.inf
+
+	# Pre-compute per-edge L1 multipliers for multiplicative mode.
+	if prior_penalty_mode == "multiplicative":
+		l1_mult = np.full((d, d), lambda1, dtype=float)
+		np.fill_diagonal(l1_mult, 0.0)
+		for s in priors.statements:
+			if s.edge_present:
+				l1_mult[s.i, s.j] *= max(0.0, 1.0 - prior_scale)
+			else:
+				l1_mult[s.i, s.j] *= 1.0 + prior_scale
 
 	def _objective(w_flat: np.ndarray) -> tuple[float, np.ndarray]:
 		W_ = w_flat.reshape(d, d)
@@ -131,14 +191,15 @@ def _soft_prior_notears_linear(
 		g_h = _acyclicity_grad(W_)
 		if not np.isfinite(h) or np.any(np.isnan(g_h)):
 			return np.inf, np.zeros_like(w_flat)
-		prior_pen, g_prior = _prior_penalty_and_grad(W_, priors, present_sharpness)
-		# Scale prior penalty so it is comparable in magnitude to the data loss.
-		aug_lag = (
-			loss
-			+ (alpha + 0.5 * rho * h) * h
-			+ prior_scale * prior_pen
-		)
-		g_aug_lag = g_loss + (alpha + rho * h) * g_h + prior_scale * g_prior
+		if prior_penalty_mode == "additive":
+			prior_pen, g_prior = _prior_penalty_and_grad(
+				W_, priors, present_sharpness, absent_penalty_scale, present_penalty_shape
+			)
+			aug_lag = loss + (alpha + 0.5 * rho * h) * h + prior_scale * prior_pen
+			g_aug_lag = g_loss + (alpha + rho * h) * g_h + prior_scale * g_prior
+		else:
+			aug_lag = loss + (alpha + 0.5 * rho * h) * h
+			g_aug_lag = g_loss + (alpha + rho * h) * g_h
 		g_norm = np.linalg.norm(g_aug_lag)
 		if g_norm > 1e3:
 			g_aug_lag *= 1e3 / g_norm
@@ -157,9 +218,14 @@ def _soft_prior_notears_linear(
 			W_ = w_pos - w_neg
 			np.fill_diagonal(W_, 0.0)
 			val, g = _objective(W_.ravel())
-			val += lambda1 * (w_pos.sum() + w_neg.sum())
-			g_pos = g + lambda1
-			g_neg = -g + lambda1
+			if prior_penalty_mode == "multiplicative":
+				val += np.sum(l1_mult * (w_pos + w_neg))
+				g_pos = g + l1_mult.ravel()
+				g_neg = -g + l1_mult.ravel()
+			else:
+				val += lambda1 * (w_pos.sum() + w_neg.sum())
+				g_pos = g + lambda1
+				g_neg = -g + lambda1
 			return val, np.concatenate([g_pos, g_neg])
 
 		result = minimize(
@@ -198,6 +264,10 @@ def run_soft_prior_notears(
 	lambda1: float = 0.1,
 	prior_scale: float = 1.0,
 	present_sharpness: float = 2.0,
+	absent_penalty_scale: float = 1.0,
+	present_penalty_shape: PresentPenaltyShape = "exp",
+	prior_penalty_mode: PriorPenaltyMode = "additive",
+	orient_from_weights: bool = False,
 	max_iter: int = 100,
 	h_tol: float = 1e-8,
 	rho_max: float = 1e16,
@@ -205,11 +275,14 @@ def run_soft_prior_notears(
 ) -> AlgorithmResult:
 	"""Run soft-prior-augmented NOTEARS on a pre-generated dataset.
 
-	The objective is:
+	When ``prior_penalty_mode="additive"`` (default), the objective is:
 
 	    min  (1/2n)||X − X W^T||² + λ₁||W||₁
 	         + prior_scale · Σ_{(i,j)∈P} λ_ij · penalty_ij(W)
 	    s.t. h(W) = 0
+
+	When ``prior_penalty_mode="multiplicative"``, the prior modulates the L1
+	coefficient per edge instead of adding a separate penalty term.
 
 	Parameters
 	----------
@@ -219,14 +292,23 @@ def run_soft_prior_notears(
 		``PriorKnowledgeSet`` from ``generate_prior_knowledge``.  Only nodes
 		whose indices fall within ``[0, n_nodes)`` are used.
 	lambda1:
-		L1 sparsity regularisation on W (same role as in standard NOTEARS).
+		Base L1 sparsity regularisation on W.
 	prior_scale:
-		Global multiplier for the entire prior penalty term.  Acts as an
-		overall dial between pure-data (0) and fully prior-guided (large)
-		regimes.  Set to 0 to recover standard NOTEARS.
+		In additive mode: global multiplier for the prior penalty term.
+		In multiplicative mode: modulation strength — present edges get L1
+		multiplied by ``max(0, 1 - prior_scale)``, absent edges by
+		``1 + prior_scale``.  Set to 0 for standard NOTEARS.
 	present_sharpness:
-		α in the "present" prior penalty exp(−α · W[i,j]²).  Controls how
-		quickly the attraction switches off as the edge weight grows.
+		α parameter in present penalties (additive mode only).
+	absent_penalty_scale:
+		Multiplier on absent-statement confidences (additive mode only).
+	present_penalty_shape:
+		Shape function for present-prior penalties (additive mode only).
+	prior_penalty_mode:
+		``"additive"`` (default) or ``"multiplicative"``.
+	orient_from_weights:
+		If ``True``, resolve 2-cycles by keeping only the direction with the
+		larger absolute weight.  Default ``False``.
 	max_iter:
 		Maximum augmented Lagrangian outer iterations.
 	h_tol:
@@ -247,6 +329,8 @@ def run_soft_prior_notears(
 		raise ValueError("lambda1 must be non-negative.")
 	if w_threshold < 0:
 		raise ValueError("w_threshold must be non-negative.")
+	if absent_penalty_scale < 0:
+		raise ValueError("absent_penalty_scale must be non-negative.")
 
 	X = dataset.data.to_numpy(dtype=float)
 
@@ -256,13 +340,16 @@ def run_soft_prior_notears(
 		lambda1=lambda1,
 		prior_scale=prior_scale,
 		present_sharpness=present_sharpness,
+		absent_penalty_scale=absent_penalty_scale,
+		present_penalty_shape=present_penalty_shape,
+		prior_penalty_mode=prior_penalty_mode,
 		max_iter=max_iter,
 		h_tol=h_tol,
 		rho_max=rho_max,
 		w_threshold=w_threshold,
 	)
 
-	estimated_adj = (np.abs(W) > 0).astype(int)
+	estimated_adj = _weights_to_adjacency(W, orient_from_weights)
 
 	return AlgorithmResult(
 		algorithm="SoftPriorNOTEARS",

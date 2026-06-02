@@ -31,6 +31,7 @@ import pandas as pd
 from src.generators.linear_gaussian import generate_linear_gaussian_dag_data, inject_noise
 from src.generators.nonlinear_gaussian import generate_nonlinear_dag_data
 from src.generators.prior_knowledge import PriorKnowledgeSet, generate_prior_knowledge
+from src.generators.real_data import load_sachs_dataset
 from src.models.ges import run_ges
 from src.models.notears import run_notears
 from src.models.pc import run_pc
@@ -45,7 +46,7 @@ from src.utils.metrics import StructuralMetrics, compute_structural_metrics
 # ---------------------------------------------------------------------------
 
 Algorithm = Literal["PC", "GES", "NOTEARS", "SoftPriorGES", "SoftPriorNOTEARS"]
-DataMechanism = Literal["linear", "tanh", "quadratic", "cubic"]
+DataMechanism = Literal["linear", "tanh", "quadratic", "cubic", "sachs"]
 
 
 @dataclass(frozen=True)
@@ -67,9 +68,12 @@ class ExperimentConfig:
 		is added beyond the generator's internal noise.
 	algorithm:
 		Which algorithm to run.
+	prior_mode:
+		Prior generation mode: ``"adjacency"`` or ``"orientation"``.
 	prior_coverage:
-		Fraction of directed pairs with a prior statement (used by soft-prior
-		algorithms; ignored for PC, GES, NOTEARS baselines).
+		Fraction of pairs with a prior statement (used by soft-prior
+		algorithms; ignored for PC, GES, NOTEARS baselines).  Meaning
+		depends on *prior_mode* — see ``generate_prior_knowledge``.
 	prior_error_rate:
 		Fraction of prior statements that are deliberately incorrect.
 	prior_confidence_scheme:
@@ -77,12 +81,36 @@ class ExperimentConfig:
 		or ``"tiered"``.
 	prior_scale:
 		Global multiplier for the prior penalty (soft-prior methods only).
+		Ignored when *prior_scale_adaptive* is ``True``.
+	prior_scale_adaptive:
+		If ``True``, compute ``prior_scale`` from ``snr`` automatically.
+		Uses ``_adaptive_prior_scale()`` — higher noise → higher scale.
+	prior_present_penalty_scale:
+		Multiplier on present (edge-exists) statement confidences.
+	prior_absent_penalty_scale:
+		Multiplier on absent (edge-forbidden) statement confidences.
 	notears_lambda1:
 		L1 regularisation strength for NOTEARS-based methods.
+		Ignored when *notears_lambda1_adaptive* is ``True``.
+	notears_lambda1_adaptive:
+		If ``True``, scale ``notears_lambda1`` by ``sqrt(n_nodes / 10)``
+		so that larger graphs receive stronger sparsity regularisation.
 	notears_present_sharpness:
 		α in exp(−α·w²) for NOTEARS "present" prior penalty.
 	notears_w_threshold:
 		Post-processing threshold: weights below this are zeroed.
+	notears_present_penalty_shape:
+		Shape function for NOTEARS present-prior penalties (``"exp"``,
+		``"1_minus_exp"``, ``"log1p"``, or ``"l1"``).
+	notears_prior_penalty_mode:
+		Prior penalty mode for NOTEARS: ``"additive"`` (default) or
+		``"multiplicative"``.
+	notears_auto_w_threshold:
+		If ``True``, override ``notears_w_threshold`` with the mechanism-
+		optimal value (0.0 for linear, 0.1 for nonlinear + SoftPriorNOTEARS).
+	notears_orient_from_weights:
+		If ``True``, resolve 2-cycles by keeping the direction with larger
+		absolute weight (NOTEARS methods only).
 	dag_seed:
 		Seed for DAG and data generation.
 	prior_seed:
@@ -94,13 +122,22 @@ class ExperimentConfig:
 	mechanism: DataMechanism = "linear"
 	snr: float | None = None
 	algorithm: Algorithm = "PC"
+	prior_mode: str = "adjacency"
 	prior_coverage: float = 1.0
 	prior_error_rate: float = 0.0
 	prior_confidence_scheme: str = "fixed"
 	prior_scale: float = 1.0
+	prior_scale_adaptive: bool = False
+	prior_present_penalty_scale: float = 1.0
+	prior_absent_penalty_scale: float = 1.0
 	notears_lambda1: float = 0.1
+	notears_lambda1_adaptive: bool = False
 	notears_present_sharpness: float = 2.0
 	notears_w_threshold: float = 0.3
+	notears_present_penalty_shape: str = "exp"
+	notears_prior_penalty_mode: str = "additive"
+	notears_auto_w_threshold: bool = False
+	notears_orient_from_weights: bool = False
 	dag_seed: int = 7
 	prior_seed: int = 0
 
@@ -123,13 +160,22 @@ class RunResult:
 	mechanism: str
 	snr: float | None
 	algorithm: str
+	prior_mode: str
 	prior_coverage: float
 	prior_error_rate: float
 	prior_confidence_scheme: str
 	prior_scale: float
+	prior_scale_adaptive: bool
+	prior_present_penalty_scale: float
+	prior_absent_penalty_scale: float
 	notears_lambda1: float
+	notears_lambda1_adaptive: bool
 	notears_present_sharpness: float
 	notears_w_threshold: float
+	notears_present_penalty_shape: str
+	notears_prior_penalty_mode: str
+	notears_auto_w_threshold: bool
+	notears_orient_from_weights: bool
 	dag_seed: int
 	prior_seed: int
 
@@ -187,20 +233,33 @@ def _run_single_internal(
 		mechanism=config.mechanism,
 		snr=config.snr,
 		algorithm=config.algorithm,
+		prior_mode=config.prior_mode,
 		prior_coverage=config.prior_coverage,
 		prior_error_rate=config.prior_error_rate,
 		prior_confidence_scheme=config.prior_confidence_scheme,
 		prior_scale=config.prior_scale,
+		prior_scale_adaptive=config.prior_scale_adaptive,
+		prior_present_penalty_scale=config.prior_present_penalty_scale,
+		prior_absent_penalty_scale=config.prior_absent_penalty_scale,
 		notears_lambda1=config.notears_lambda1,
+		notears_lambda1_adaptive=config.notears_lambda1_adaptive,
 		notears_present_sharpness=config.notears_present_sharpness,
 		notears_w_threshold=config.notears_w_threshold,
+		notears_present_penalty_shape=config.notears_present_penalty_shape,
+		notears_prior_penalty_mode=config.notears_prior_penalty_mode,
+		notears_auto_w_threshold=config.notears_auto_w_threshold,
+		notears_orient_from_weights=config.notears_orient_from_weights,
 		dag_seed=config.dag_seed,
 		prior_seed=config.prior_seed,
 	)
 
 	try:
-		# 1. Generate data
-		if config.mechanism == "linear":
+		# 1. Generate / load data
+		if config.mechanism == "sachs":
+			dataset = load_sachs_dataset(
+				n_samples=config.n_samples,
+			)
+		elif config.mechanism == "linear":
 			dataset = generate_linear_gaussian_dag_data(
 				n_samples=config.n_samples,
 				n_nodes=config.n_nodes,
@@ -240,10 +299,28 @@ def _run_single_internal(
 			coverage=config.prior_coverage,
 			error_rate=config.prior_error_rate,
 			confidence_scheme=config.prior_confidence_scheme,  # type: ignore[arg-type]
+			prior_mode=config.prior_mode,  # type: ignore[arg-type]
 			seed=config.prior_seed,
 		)
 
-		# 4. Run algorithm
+		# 4. Apply mechanism-specific w_threshold override if requested
+		w_threshold = config.notears_w_threshold
+		if config.notears_auto_w_threshold:
+			w_threshold = _optimal_w_threshold(config.mechanism, config.algorithm)
+
+		# 5. Apply adaptive prior_scale if requested
+		prior_scale = config.prior_scale
+		if config.prior_scale_adaptive:
+			prior_scale = _adaptive_prior_scale(config.snr)
+			base["prior_scale"] = prior_scale
+
+		# 5b. Apply adaptive lambda1 scaling if requested
+		lambda1 = config.notears_lambda1
+		if config.notears_lambda1_adaptive:
+			lambda1 = config.notears_lambda1 * (config.n_nodes / 10) ** 0.5
+			base["notears_lambda1"] = lambda1
+
+		# 6. Run algorithm
 		result: AlgorithmResult
 		if config.algorithm == "PC":
 			result = run_pc(dataset)
@@ -252,23 +329,33 @@ def _run_single_internal(
 		elif config.algorithm == "NOTEARS":
 			result = run_notears(
 				dataset,
-				lambda1=config.notears_lambda1,
-				w_threshold=config.notears_w_threshold,
+				lambda1=lambda1,
+				w_threshold=w_threshold,
+				orient_from_weights=config.notears_orient_from_weights,
 			)
 		elif config.algorithm == "SoftPriorGES":
-			result = run_soft_prior_ges(dataset, priors, prior_scale=config.prior_scale)
+			result = run_soft_prior_ges(
+				dataset, priors,
+				prior_scale=prior_scale,
+				present_penalty_scale=config.prior_present_penalty_scale,
+				absent_penalty_scale=config.prior_absent_penalty_scale,
+			)
 		elif config.algorithm == "SoftPriorNOTEARS":
 			result = run_soft_prior_notears(
 				dataset, priors,
-				prior_scale=config.prior_scale,
-				lambda1=config.notears_lambda1,
+				prior_scale=prior_scale,
+				lambda1=lambda1,
 				present_sharpness=config.notears_present_sharpness,
-				w_threshold=config.notears_w_threshold,
+				absent_penalty_scale=config.prior_absent_penalty_scale,
+				present_penalty_shape=config.notears_present_penalty_shape,  # type: ignore[arg-type]
+				prior_penalty_mode=config.notears_prior_penalty_mode,  # type: ignore[arg-type]
+				w_threshold=w_threshold,
+				orient_from_weights=config.notears_orient_from_weights,
 			)
 		else:
 			raise ValueError(f"Unknown algorithm: {config.algorithm!r}")
 
-		# 5. Compute metrics
+		# 6. Compute metrics
 		metrics: StructuralMetrics = compute_structural_metrics(
 			result.true_adjacency, result.estimated_adjacency
 		)
@@ -302,6 +389,37 @@ def _format_for_filename(value: object) -> str:
 	if text == "none":
 		return "none"
 	return "".join(ch if (ch.isalnum() or ch in "-_") else "-" for ch in text)
+
+
+def _adaptive_prior_scale(snr: float | None) -> float:
+	"""Compute ``prior_scale`` from SNR.
+
+	Lower SNR means noisier data, so the prior should have more influence.
+	The mapping is ``min(max(2.0 / max(snr, 0.1), 1.0), 5.0)``.
+	When ``snr`` is ``None`` (no injected noise), returns 1.0 (default).
+	"""
+	if snr is None:
+		return 1.0
+	return max(1.0, min(5.0, 2.0 / max(snr, 0.1)))
+
+
+def _optimal_w_threshold(mechanism: str, algorithm: str) -> float:
+	"""Return the optimal ``w_threshold`` for a given mechanism and algorithm.
+
+	Based on the threshold sweep (see ``experiment_results.md`` §4):
+	- Linear: 0.0 for both NOTEARS and SoftPriorNOTEARS
+	- Tanh + SoftPriorNOTEARS: 0.1; Tanh + NOTEARS: 0.0
+	- Other nonlinear (quadratic, cubic): default to 0.0
+	"""
+	is_notears = algorithm in ("NOTEARS", "SoftPriorNOTEARS")
+	if not is_notears:
+		return 0.3
+	mech = mechanism.lower()
+	if mech == "linear":
+		return 0.0
+	if mech == "tanh" and algorithm == "SoftPriorNOTEARS":
+		return 0.1
+	return 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -380,12 +498,17 @@ def build_noise_sweep(
 	n_nodes: int = 5,
 	edge_prob: float = 0.3,
 	mechanism: DataMechanism = "linear",
+	prior_mode: str = "adjacency",
 	prior_coverage: float = 0.8,
 	prior_error_rate: float = 0.1,
 	prior_scale: float = 1.0,
+	prior_present_penalty_scale: float = 1.0,
+	prior_absent_penalty_scale: float = 1.0,
 	notears_lambda1: float = 0.1,
 	notears_present_sharpness: float = 2.0,
 	notears_w_threshold: float = 0.3,
+	notears_present_penalty_shape: str = "exp",
+	notears_prior_penalty_mode: str = "additive",
 	seeds: list[int] | None = None,
 ) -> list[ExperimentConfig]:
 	"""Build configs sweeping over SNR values for all specified algorithms.
@@ -396,6 +519,16 @@ def build_noise_sweep(
 		List of SNR levels to test.  ``None`` means no injected noise.
 	algorithms:
 		Algorithms to include in the sweep.
+	prior_mode:
+		Prior generation mode (``"adjacency"`` or ``"orientation"``).
+	prior_present_penalty_scale:
+		Multiplier on present statement confidences.
+	prior_absent_penalty_scale:
+		Multiplier on absent statement confidences.
+	notears_present_penalty_shape:
+		Shape function for NOTEARS present-prior penalties.
+	notears_prior_penalty_mode:
+		Prior penalty mode for NOTEARS (``"additive"`` or ``"multiplicative"``).
 	seeds:
 		DAG seeds for repeated runs.  Defaults to ``[7]`` (single run).
 
@@ -417,12 +550,19 @@ def build_noise_sweep(
 					mechanism=mechanism,
 					snr=snr,
 					algorithm=alg,
+					prior_mode=prior_mode,
 					prior_coverage=prior_coverage,
 					prior_error_rate=prior_error_rate,
 					prior_scale=prior_scale,
+					prior_present_penalty_scale=prior_present_penalty_scale,
+					prior_absent_penalty_scale=prior_absent_penalty_scale,
 					notears_lambda1=notears_lambda1,
 					notears_present_sharpness=notears_present_sharpness,
 					notears_w_threshold=notears_w_threshold,
+					notears_present_penalty_shape=notears_present_penalty_shape,
+					notears_prior_penalty_mode=notears_prior_penalty_mode,
+				notears_auto_w_threshold=False,
+				notears_orient_from_weights=False,
 					dag_seed=seed,
 					prior_seed=seed,
 				))
@@ -437,11 +577,16 @@ def build_threshold_sweep(
 	n_nodes: int = 5,
 	edge_prob: float = 0.3,
 	mechanism: DataMechanism = "linear",
+	prior_mode: str = "adjacency",
 	prior_coverage: float = 0.8,
 	prior_error_rate: float = 0.1,
 	prior_scale: float = 1.0,
+	prior_present_penalty_scale: float = 1.0,
+	prior_absent_penalty_scale: float = 1.0,
 	notears_lambda1: float = 0.1,
 	notears_present_sharpness: float = 2.0,
+	notears_present_penalty_shape: str = "exp",
+	notears_prior_penalty_mode: str = "additive",
 	seeds: list[int] | None = None,
 ) -> list[ExperimentConfig]:
 	"""Build configs sweeping over ``w_threshold`` for NOTEARS-based algorithms.
@@ -453,6 +598,16 @@ def build_threshold_sweep(
 	algorithms:
 		Algorithms to include (typically ``"NOTEARS"`` and/or
 		``"SoftPriorNOTEARS"``).
+	prior_mode:
+		Prior generation mode.
+	prior_present_penalty_scale:
+		Multiplier on present statement confidences.
+	prior_absent_penalty_scale:
+		Multiplier on absent statement confidences.
+	notears_present_penalty_shape:
+		Shape function for NOTEARS present-prior penalties.
+	notears_prior_penalty_mode:
+		Prior penalty mode for NOTEARS (``"additive"`` or ``"multiplicative"``).
 	seeds:
 		DAG seeds for repeated runs.  Defaults to ``[7]``.
 
@@ -473,12 +628,19 @@ def build_threshold_sweep(
 					mechanism=mechanism,
 					snr=snr,
 					algorithm=alg,
+					prior_mode=prior_mode,
 					prior_coverage=prior_coverage,
 					prior_error_rate=prior_error_rate,
 					prior_scale=prior_scale,
+					prior_present_penalty_scale=prior_present_penalty_scale,
+					prior_absent_penalty_scale=prior_absent_penalty_scale,
 					notears_lambda1=notears_lambda1,
 					notears_present_sharpness=notears_present_sharpness,
 					notears_w_threshold=thr,
+					notears_present_penalty_shape=notears_present_penalty_shape,
+					notears_prior_penalty_mode=notears_prior_penalty_mode,
+				notears_auto_w_threshold=False,
+				notears_orient_from_weights=False,
 					dag_seed=seed,
 					prior_seed=seed,
 				))
@@ -493,11 +655,16 @@ def build_prior_quality_sweep(
 	n_nodes: int = 5,
 	edge_prob: float = 0.3,
 	mechanism: DataMechanism = "linear",
+	prior_mode: str = "adjacency",
 	prior_coverage: float = 0.8,
 	prior_scale: float = 1.0,
+	prior_present_penalty_scale: float = 1.0,
+	prior_absent_penalty_scale: float = 1.0,
 	notears_lambda1: float = 0.1,
 	notears_present_sharpness: float = 2.0,
 	notears_w_threshold: float = 0.3,
+	notears_present_penalty_shape: str = "exp",
+	notears_prior_penalty_mode: str = "additive",
 	seeds: list[int] | None = None,
 ) -> list[ExperimentConfig]:
 	"""Build configs sweeping over prior error rates for all specified algorithms.
@@ -508,6 +675,16 @@ def build_prior_quality_sweep(
 		List of prior error rates to test (0.0 = perfect, 0.5 = random).
 	algorithms:
 		Algorithms to include.
+	prior_mode:
+		Prior generation mode.
+	prior_present_penalty_scale:
+		Multiplier on present statement confidences.
+	prior_absent_penalty_scale:
+		Multiplier on absent statement confidences.
+	notears_present_penalty_shape:
+		Shape function for NOTEARS present-prior penalties.
+	notears_prior_penalty_mode:
+		Prior penalty mode for NOTEARS (``"additive"`` or ``"multiplicative"``).
 	seeds:
 		DAG seeds for repeated runs.  Defaults to ``[7]``.
 
@@ -528,12 +705,19 @@ def build_prior_quality_sweep(
 					mechanism=mechanism,
 					snr=snr,
 					algorithm=alg,
+					prior_mode=prior_mode,
 					prior_coverage=prior_coverage,
 					prior_error_rate=err,
 					prior_scale=prior_scale,
+					prior_present_penalty_scale=prior_present_penalty_scale,
+					prior_absent_penalty_scale=prior_absent_penalty_scale,
 					notears_lambda1=notears_lambda1,
 					notears_present_sharpness=notears_present_sharpness,
 					notears_w_threshold=notears_w_threshold,
+					notears_present_penalty_shape=notears_present_penalty_shape,
+					notears_prior_penalty_mode=notears_prior_penalty_mode,
+				notears_auto_w_threshold=False,
+				notears_orient_from_weights=False,
 					dag_seed=seed,
 					prior_seed=seed,
 				))

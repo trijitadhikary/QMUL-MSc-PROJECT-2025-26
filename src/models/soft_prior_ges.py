@@ -89,14 +89,28 @@ def _bic_total(X: np.ndarray, adj: np.ndarray) -> float:
 # Prior penalty (discrete)
 # ---------------------------------------------------------------------------
 
-def _prior_penalty(adj: np.ndarray, priors: PriorKnowledgeSet) -> float:
+def _scale_for_statement(
+	present_scale: float, absent_scale: float, edge_present: bool
+) -> float:
+	"""Return the effective multiplier for a statement's confidence."""
+	return present_scale if edge_present else absent_scale
+
+
+def _prior_penalty(
+	adj: np.ndarray,
+	priors: PriorKnowledgeSet,
+	present_scale: float = 1.0,
+	absent_scale: float = 1.0,
+) -> float:
 	"""Total prior penalty for a binary adjacency matrix.
 
 	A statement is violated when:
 	  - ``edge_present=True``  and adj[i, j] = 0  (claimed edge is missing)
 	  - ``edge_present=False`` and adj[i, j] = 1  (forbidden edge is present)
 
-	Each violation contributes its confidence weight λ_ij to the penalty.
+	Each violation contributes ``λ_ij × scale`` to the penalty, where the
+	scale is ``present_scale`` for present statements and ``absent_scale``
+	for absent statements — allowing asymmetric directional weighting.
 
 	Returns a non-negative float; subtracted from the BIC in S_total.
 	"""
@@ -107,7 +121,8 @@ def _prior_penalty(adj: np.ndarray, priors: PriorKnowledgeSet) -> float:
 			not s.edge_present and edge_in_graph
 		)
 		if violated:
-			penalty += s.confidence
+			scale = _scale_for_statement(present_scale, absent_scale, s.edge_present)
+			penalty += s.confidence * scale
 	return penalty
 
 
@@ -117,6 +132,8 @@ def _delta_prior_penalty(
 	i: int,
 	j: int,
 	new_val: int,
+	present_scale: float = 1.0,
+	absent_scale: float = 1.0,
 ) -> float:
 	"""Change in prior penalty if adj[i, j] is set to new_val."""
 	delta = 0.0
@@ -129,10 +146,11 @@ def _delta_prior_penalty(
 		new_violated = (s.edge_present and not new_val) or (
 			not s.edge_present and new_val
 		)
+		scale = _scale_for_statement(present_scale, absent_scale, s.edge_present)
 		if old_violated and not new_violated:
-			delta -= s.confidence  # penalty reduced
+			delta -= s.confidence * scale  # penalty reduced
 		elif not old_violated and new_violated:
-			delta += s.confidence  # penalty increased
+			delta += s.confidence * scale  # penalty increased
 	return delta
 
 
@@ -165,6 +183,8 @@ def _greedy_dag_search(
 	X: np.ndarray,
 	priors: PriorKnowledgeSet,
 	prior_scale: float,
+	present_penalty_scale: float = 1.0,
+	absent_penalty_scale: float = 1.0,
 ) -> np.ndarray:
 	"""Greedy hill-climbing maximising BIC − prior_scale · prior_penalty.
 
@@ -174,13 +194,17 @@ def _greedy_dag_search(
 	  - Reverse edge i → j to j → i (if present and result is acyclic)
 
 	Stops when no single-edge operation improves the total score.
+
+	The asymmetric scales let the user assign different penalty weights
+	for present vs. absent prior statements, which is especially useful
+	for directional priors (orientation mode).
 	"""
 	n, d = X.shape
 	adj = np.zeros((d, d), dtype=int)
 
 	# Cache current local BIC scores.
 	local_scores = [_bic_local(X, j, []) for j in range(d)]
-	current_penalty = _prior_penalty(adj, priors)
+	current_penalty = _prior_penalty(adj, priors, present_penalty_scale, absent_penalty_scale)
 
 	def total_score() -> float:
 		return sum(local_scores) - prior_scale * current_penalty
@@ -204,7 +228,7 @@ def _greedy_dag_search(
 						delta_bic = (
 							_bic_local(X, j, new_parents_j) - local_scores[j]
 						)
-						delta_pen = _delta_prior_penalty(adj, priors, i, j, 1)
+						delta_pen = _delta_prior_penalty(adj, priors, i, j, 1, present_penalty_scale, absent_penalty_scale)
 						delta = delta_bic - prior_scale * delta_pen
 						if delta > best_delta:
 							best_delta = delta
@@ -218,7 +242,7 @@ def _greedy_dag_search(
 					delta_bic = (
 						_bic_local(X, j, new_parents_j) - local_scores[j]
 					)
-					delta_pen = _delta_prior_penalty(adj, priors, i, j, 0)
+					delta_pen = _delta_prior_penalty(adj, priors, i, j, 0, present_penalty_scale, absent_penalty_scale)
 					delta = delta_bic - prior_scale * delta_pen
 					if delta > best_delta:
 						best_delta = delta
@@ -236,8 +260,8 @@ def _greedy_dag_search(
 							+ _bic_local(X, i, new_parents_i) - local_scores[i]
 						)
 						delta_pen = (
-							_delta_prior_penalty(adj, priors, i, j, 0)
-							+ _delta_prior_penalty(adj, priors, j, i, 1)
+							_delta_prior_penalty(adj, priors, i, j, 0, present_penalty_scale, absent_penalty_scale)
+							+ _delta_prior_penalty(adj, priors, j, i, 1, present_penalty_scale, absent_penalty_scale)
 						)
 						delta = delta_bic - prior_scale * delta_pen
 						if delta > best_delta:
@@ -268,7 +292,7 @@ def _greedy_dag_search(
 				local_scores[i] = _bic_local(
 					X, i, list(np.where(adj[:, i] == 1)[0])
 				)
-			current_penalty = _prior_penalty(adj, priors)
+			current_penalty = _prior_penalty(adj, priors, present_penalty_scale, absent_penalty_scale)
 			improved = True
 
 	return adj
@@ -282,6 +306,8 @@ def run_soft_prior_ges(
 	dataset: SyntheticDataset,
 	priors: PriorKnowledgeSet,
 	prior_scale: float = 1.0,
+	present_penalty_scale: float = 1.0,
+	absent_penalty_scale: float = 1.0,
 ) -> AlgorithmResult:
 	"""Run soft-prior greedy score-based search on a pre-generated dataset.
 
@@ -299,6 +325,12 @@ def run_soft_prior_ges(
 		Global multiplier for the prior penalty term.  Set to 0 to recover
 		standard greedy BIC search (equivalent to NOTEARS-free GES).
 		Higher values give more weight to prior beliefs over data evidence.
+	present_penalty_scale:
+		Multiplier on the confidence of *present* (edge-exists) statements.
+		Used to asymmetrically weight forward vs. reverse directional priors.
+	absent_penalty_scale:
+		Multiplier on the confidence of *absent* (edge-forbidden) statements.
+		Used to asymmetrically weight forward vs. reverse directional priors.
 
 	Returns
 	-------
@@ -307,10 +339,18 @@ def run_soft_prior_ges(
 	"""
 	if prior_scale < 0:
 		raise ValueError("prior_scale must be non-negative.")
+	if present_penalty_scale < 0:
+		raise ValueError("present_penalty_scale must be non-negative.")
+	if absent_penalty_scale < 0:
+		raise ValueError("absent_penalty_scale must be non-negative.")
 
 	X = dataset.data.to_numpy(dtype=float)
 
-	adj = _greedy_dag_search(X=X, priors=priors, prior_scale=prior_scale)
+	adj = _greedy_dag_search(
+		X=X, priors=priors, prior_scale=prior_scale,
+		present_penalty_scale=present_penalty_scale,
+		absent_penalty_scale=absent_penalty_scale,
+	)
 
 	return AlgorithmResult(
 		algorithm="SoftPriorGES",

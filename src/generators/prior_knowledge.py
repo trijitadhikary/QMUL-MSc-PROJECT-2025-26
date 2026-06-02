@@ -14,6 +14,15 @@ float in (0, 1] that controls how strongly the statement penalises violations
 in the soft-prior scoring objective:
 
     S_total(G|D) = S(G|D) + Σ_{(i,j)∈P} λ_ij · penalty_ij(G)
+
+Two prior modes are supported:
+
+* ``"adjacency"`` (default) — samples statements from all directed pairs
+  (i≠j), covering both present and absent edges according to *coverage*.
+* ``"orientation"`` — for each true edge i→j, generates a *pair* of
+  statements: one claiming i→j is **present** and one claiming j→i is
+  **absent**, providing direct directional signal.  This mode only
+  considers pairs that correspond to true edges.
 """
 
 from __future__ import annotations
@@ -63,11 +72,15 @@ class PriorKnowledgeSet:
 		Fraction of statements that were deliberately corrupted (informational).
 	coverage:
 		Fraction of all possible directed pairs (i≠j) that have a statement.
+		In ``"orientation"`` mode this is the fraction of true edges covered.
+	prior_mode:
+		``"adjacency"`` or ``"orientation"``.
 	"""
 	statements: list[PriorStatement]
 	n_nodes: int
 	error_rate: float
 	coverage: float
+	prior_mode: str = "adjacency"
 
 	# ------------------------------------------------------------------
 	# Convenience views
@@ -99,6 +112,7 @@ class PriorKnowledgeSet:
 # ---------------------------------------------------------------------------
 
 ConfidenceScheme = Literal["fixed", "uniform_random", "tiered"]
+PriorMode = Literal["adjacency", "orientation"]
 
 _TIERED_LEVELS = [0.3, 0.6, 0.9]  # weak / moderate / strong
 
@@ -129,6 +143,7 @@ def generate_prior_knowledge(
 	include_absent_edges: bool = True,
 	confidence_scheme: ConfidenceScheme = "fixed",
 	fixed_confidence: float = 0.9,
+	prior_mode: PriorMode = "adjacency",
 	seed: int = 0,
 ) -> PriorKnowledgeSet:
 	"""Derive prior statements from a ground-truth adjacency matrix.
@@ -139,17 +154,19 @@ def generate_prior_knowledge(
 		Square binary (0/1) integer array of shape (n, n).  Entry [i, j] = 1
 		means there is a true edge i→j.  Must be a DAG (acyclic).
 	coverage:
-		Fraction of all directed pairs (i≠j) for which a prior statement is
-		generated.  1.0 means a statement for every pair; 0.5 means a random
-		half.  Must be in (0, 1].
+		Fraction of pairs to cover.  Interpretation depends on ``prior_mode``:
+
+		* ``"adjacency"`` — fraction of all directed pairs (i≠j).
+		* ``"orientation"`` — fraction of true edges.
+
+		Must be in (0, 1].
 	error_rate:
 		Fraction of generated statements that are deliberately flipped
 		(``edge_present`` is negated) to simulate incorrect prior knowledge.
 		Must be in [0, 1).
 	include_absent_edges:
-		If ``True``, statements about edges that are truly absent are included
-		(subject to ``coverage``).  Set to ``False`` to generate only
-		positive (edge-exists) priors.
+		Only used in ``"adjacency"`` mode.  If ``True``, statements about
+		edges that are truly absent are included (subject to *coverage*).
 	confidence_scheme:
 		How confidence weights are assigned:
 
@@ -160,6 +177,14 @@ def generate_prior_knowledge(
 	fixed_confidence:
 		Confidence value used when ``confidence_scheme="fixed"``.
 		Must be in (0, 1].
+	prior_mode:
+		``"adjacency"`` (default) or ``"orientation"``.
+
+		* **"adjacency"** — samples from all directed pairs (i≠j) according
+		  to *coverage*, preserving ground-truth edge presence/absence.
+		* **"orientation"** — for each sampled true edge i→j, generates
+		  *two* statements: ``(i,j, present=True)`` and ``(j,i, present=False)``.
+		  This directly encodes directional signal.
 	seed:
 		Random seed for reproducibility.
 
@@ -186,11 +211,71 @@ def generate_prior_knowledge(
 		raise ValueError("fixed_confidence must be in (0, 1].")
 	if confidence_scheme not in ("fixed", "uniform_random", "tiered"):
 		raise ValueError("confidence_scheme must be 'fixed', 'uniform_random', or 'tiered'.")
+	if prior_mode not in ("adjacency", "orientation"):
+		raise ValueError("prior_mode must be 'adjacency' or 'orientation'.")
 
 	rng = np.random.default_rng(seed)
 
 	# ------------------------------------------------------------------
-	# 1. Build the candidate pool of (i, j) pairs
+	# Orientation mode: for each true edge i→j, emit a directional pair
+	# of statements: (i,j,present) and (j,i,absent).
+	# ------------------------------------------------------------------
+	if prior_mode == "orientation":
+		present_pairs = [
+			(i, j)
+			for i in range(n) for j in range(n)
+			if i != j and adjacency[i, j] == 1
+		]
+		n_true_edges = len(present_pairs)
+		if n_true_edges == 0:
+			return PriorKnowledgeSet(
+				statements=[], n_nodes=n, error_rate=error_rate,
+				coverage=0.0, prior_mode=prior_mode,
+			)
+
+		n_to_select = max(1, round(coverage * n_true_edges))
+		n_to_select = min(n_to_select, n_true_edges)
+
+		selected_indices = rng.choice(n_true_edges, size=n_to_select, replace=False)
+		selected_base_pairs = [present_pairs[k] for k in selected_indices]
+
+		# Each true edge yields two directed statements: (i,j,present) + (j,i,absent)
+		paired_stmts: list[tuple[int, int, bool]] = []
+		for i, j in selected_base_pairs:
+			paired_stmts.append((i, j, True))   # correct direction — present
+			paired_stmts.append((j, i, False))  # reverse direction — absent
+
+		n_statements = len(paired_stmts)
+		confidences = _assign_confidences(
+			n_statements=n_statements,
+			scheme=confidence_scheme,
+			fixed_confidence=fixed_confidence,
+			rng=rng,
+		)
+		edge_present_flags = np.array([ep for _, _, ep in paired_stmts], dtype=bool)
+
+		n_errors = round(error_rate * n_statements)
+		if n_errors > 0:
+			error_indices = rng.choice(n_statements, size=n_errors, replace=False)
+			edge_present_flags[error_indices] = ~edge_present_flags[error_indices]
+
+		statements: list[PriorStatement] = [
+			PriorStatement(i=i, j=j, edge_present=bool(ep), confidence=float(conf))
+			for (i, j, _), ep, conf in zip(paired_stmts, edge_present_flags, confidences)
+		]
+
+		actual_coverage = n_to_select / n_true_edges if n_true_edges > 0 else 0.0
+
+		return PriorKnowledgeSet(
+			statements=statements,
+			n_nodes=n,
+			error_rate=error_rate,
+			coverage=actual_coverage,
+			prior_mode=prior_mode,
+		)
+
+	# ------------------------------------------------------------------
+	# Adjacency mode (original behaviour)
 	# ------------------------------------------------------------------
 	present_pairs = [
 		(i, j)
@@ -206,20 +291,14 @@ def generate_prior_knowledge(
 		if include_absent_edges else []
 	)
 	all_pairs = present_pairs + absent_pairs
-	total_directed_pairs = n * (n - 1)  # i ≠ j
+	total_directed_pairs = n * (n - 1)
 
-	# ------------------------------------------------------------------
-	# 2. Sample pairs according to coverage
-	# ------------------------------------------------------------------
 	n_to_select = max(1, round(coverage * total_directed_pairs))
 	n_to_select = min(n_to_select, len(all_pairs))
 
 	selected_indices = rng.choice(len(all_pairs), size=n_to_select, replace=False)
 	selected_pairs = [all_pairs[k] for k in selected_indices]
 
-	# ------------------------------------------------------------------
-	# 3. Assign confidence weights
-	# ------------------------------------------------------------------
 	confidences = _assign_confidences(
 		n_statements=n_to_select,
 		scheme=confidence_scheme,
@@ -227,25 +306,16 @@ def generate_prior_knowledge(
 		rng=rng,
 	)
 
-	# ------------------------------------------------------------------
-	# 4. Determine ground-truth edge_present for each selected pair
-	# ------------------------------------------------------------------
 	edge_present_flags = np.array(
 		[bool(adjacency[i, j]) for i, j in selected_pairs], dtype=bool
 	)
 
-	# ------------------------------------------------------------------
-	# 5. Introduce controlled errors by flipping edge_present
-	# ------------------------------------------------------------------
 	n_errors = round(error_rate * n_to_select)
 	if n_errors > 0:
 		error_indices = rng.choice(n_to_select, size=n_errors, replace=False)
 		edge_present_flags[error_indices] = ~edge_present_flags[error_indices]
 
-	# ------------------------------------------------------------------
-	# 6. Assemble PriorStatement objects
-	# ------------------------------------------------------------------
-	statements: list[PriorStatement] = [
+	statements = [
 		PriorStatement(
 			i=i,
 			j=j,
@@ -262,4 +332,5 @@ def generate_prior_knowledge(
 		n_nodes=n,
 		error_rate=error_rate,
 		coverage=actual_coverage,
+		prior_mode=prior_mode,
 	)

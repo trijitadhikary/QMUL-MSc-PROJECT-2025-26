@@ -146,6 +146,26 @@ def _notears_linear(
 	return W
 
 
+def _weights_to_adjacency(W: np.ndarray, orient_from_weights: bool = False) -> np.ndarray:
+	"""Convert thresholded weight matrix to binary adjacency.
+
+	When ``orient_from_weights=True``, for each unordered pair (i,j) the
+	direction with the larger absolute weight is chosen, preventing 2-cycles.
+	"""
+	d = W.shape[0]
+	if orient_from_weights:
+		adj = np.zeros((d, d), dtype=int)
+		for i in range(d):
+			for j in range(i + 1, d):
+				if W[i, j] != 0 or W[j, i] != 0:
+					if abs(W[i, j]) >= abs(W[j, i]):
+						adj[i, j] = 1
+					else:
+						adj[j, i] = 1
+		return adj
+	return (np.abs(W) > 0).astype(int)
+
+
 # ---------------------------------------------------------------------------
 # Public wrapper
 # ---------------------------------------------------------------------------
@@ -157,6 +177,7 @@ def run_notears(
 	h_tol: float = 1e-8,
 	rho_max: float = 1e16,
 	w_threshold: float = 0.3,
+	orient_from_weights: bool = False,
 ) -> AlgorithmResult:
 	"""Run linear NOTEARS on a pre-generated dataset.
 
@@ -176,6 +197,11 @@ def run_notears(
 	w_threshold:
 		Edge weights with absolute value below this threshold are zeroed out
 		after optimisation to produce a sparse binary graph.
+	orient_from_weights:
+		If ``True``, for each pair (i,j) the direction with the larger
+		absolute weight is chosen, preventing 2-cycles in the estimated
+		adjacency matrix.  If ``False`` (default), standard thresholding
+		is used.
 
 	Returns
 	-------
@@ -199,7 +225,7 @@ def run_notears(
 		w_threshold=w_threshold,
 	)
 
-	estimated_adj = (np.abs(W) > 0).astype(int)
+	estimated_adj = _weights_to_adjacency(W, orient_from_weights)
 
 	return AlgorithmResult(
 		algorithm="NOTEARS",

@@ -116,3 +116,87 @@ def test_invalid_error_rate_raises(small_adj):
 def test_non_square_adjacency_raises():
 	with pytest.raises(ValueError, match="square"):
 		generate_prior_knowledge(np.zeros((3, 4), dtype=int))
+
+
+# ---------------------------------------------------------------------------
+# Orientation mode
+# ---------------------------------------------------------------------------
+
+def test_orientation_mode_returns_correct_type(small_adj):
+	pks = generate_prior_knowledge(small_adj, prior_mode="orientation")
+	assert isinstance(pks, PriorKnowledgeSet)
+	assert pks.prior_mode == "orientation"
+
+
+def test_orientation_mode_paired_statements(small_adj):
+	"""Each true edge yields exactly one present and one absent statement."""
+	pks = generate_prior_knowledge(small_adj, prior_mode="orientation", coverage=1.0)
+	n_true = int(small_adj.sum())
+	assert len(pks.statements) == 2 * n_true
+
+
+def test_orientation_mode_correct_directions(small_adj):
+	"""For each true edge i→j: (i,j,present) and (j,i,absent)."""
+	pks = generate_prior_knowledge(small_adj, prior_mode="orientation", coverage=1.0, error_rate=0.0)
+	for s in pks.statements:
+		if s.edge_present:
+			assert small_adj[s.i, s.j] == 1, f"Present statement {s.i}→{s.j} does not match true edge"
+		else:
+			assert small_adj[s.i, s.j] == 0, f"Absent statement {s.i}→{s.j} contradicts true edge"
+			# The reverse direction of an absent statement must be a true edge
+			assert small_adj[s.j, s.i] == 1, f"Absent statement {s.i}→{s.j} has no true edge in reverse"
+
+
+def test_orientation_mode_coverage_respected(small_adj):
+	n_true = int(small_adj.sum())
+	pks = generate_prior_knowledge(small_adj, prior_mode="orientation", coverage=0.5, seed=0)
+	# Each selected true edge yields 2 statements
+	expected_pairs = max(1, round(0.5 * n_true))
+	assert len(pks.statements) == 2 * expected_pairs
+
+
+def test_orientation_mode_fixed_confidence(small_adj):
+	pks = generate_prior_knowledge(
+		small_adj, prior_mode="orientation", coverage=1.0,
+		confidence_scheme="fixed", fixed_confidence=0.8,
+	)
+	assert all(abs(s.confidence - 0.8) < 1e-9 for s in pks.statements)
+
+
+def test_orientation_mode_zero_edges_produces_empty():
+	adj = np.zeros((3, 3), dtype=int)
+	pks = generate_prior_knowledge(adj, prior_mode="orientation", coverage=1.0)
+	assert len(pks.statements) == 0
+	assert pks.coverage == 0.0
+
+
+def test_orientation_mode_error_rate_flips_some(small_adj):
+	"""With high error_rate, some statements should disagree with truth."""
+	pks = generate_prior_knowledge(
+		small_adj, prior_mode="orientation", coverage=1.0,
+		error_rate=0.5, seed=0,
+	)
+	n_wrong = sum(
+		s.edge_present != bool(small_adj[s.i, s.j]) for s in pks.statements
+	)
+	# With 50% error rate and 2*n statements, expect roughly half wrong (allow tolerance)
+	assert abs(n_wrong / len(pks.statements) - 0.5) < 0.3
+
+
+def test_orientation_mode_confidence_matrix(small_adj):
+	pks = generate_prior_knowledge(small_adj, prior_mode="orientation", coverage=1.0, error_rate=0.0)
+	mat = pks.as_confidence_matrix()
+	n = small_adj.shape[0]
+	assert mat.shape == (n, n)
+	for i in range(n):
+		for j in range(n):
+			if i == j:
+				continue
+			if small_adj[i, j] == 1:
+				assert mat[i, j] > 0, f"True edge {i}→{j} should have positive confidence"
+				assert mat[j, i] < 0, f"Reverse {j}→{i} should have negative confidence"
+
+
+def test_invalid_prior_mode_raises(small_adj):
+	with pytest.raises(ValueError, match="prior_mode"):
+		generate_prior_knowledge(small_adj, prior_mode="invalid")
