@@ -84,11 +84,17 @@ def _prior_penalty_and_grad(
 
 def _acyclicity(W: np.ndarray) -> float:
 	d = W.shape[0]
-	return float(np.trace(expm(W * W)) - d)
+	W_sq = W * W
+	if np.any(W_sq > 50):
+		return np.inf
+	return float(np.trace(expm(W_sq)) - d)
 
 
 def _acyclicity_grad(W: np.ndarray) -> np.ndarray:
-	return expm(W * W).T * (2.0 * W)
+	W_sq = W * W
+	if np.any(W_sq > 50):
+		return np.full_like(W, np.nan)
+	return expm(W_sq).T * (2.0 * W)
 
 
 def _loss_and_grad(W: np.ndarray, X: np.ndarray) -> tuple[float, np.ndarray]:
@@ -112,7 +118,8 @@ def _soft_prior_notears_linear(
 ) -> np.ndarray:
 	"""Augmented Lagrangian loop with soft prior penalty (internal)."""
 	n, d = X.shape
-	W = np.zeros((d, d), dtype=float)
+	W = np.random.default_rng(0).normal(0, 0.01 / max(d, 1), (d, d))
+	np.fill_diagonal(W, 0.0)
 	rho = 1.0
 	alpha = 0.0
 	h_prev = np.inf
@@ -122,6 +129,8 @@ def _soft_prior_notears_linear(
 		loss, g_loss = _loss_and_grad(W_, X)
 		h = _acyclicity(W_)
 		g_h = _acyclicity_grad(W_)
+		if not np.isfinite(h) or np.any(np.isnan(g_h)):
+			return np.inf, np.zeros_like(w_flat)
 		prior_pen, g_prior = _prior_penalty_and_grad(W_, priors, present_sharpness)
 		# Scale prior penalty so it is comparable in magnitude to the data loss.
 		aug_lag = (
@@ -130,6 +139,9 @@ def _soft_prior_notears_linear(
 			+ prior_scale * prior_pen
 		)
 		g_aug_lag = g_loss + (alpha + rho * h) * g_h + prior_scale * g_prior
+		g_norm = np.linalg.norm(g_aug_lag)
+		if g_norm > 1e3:
+			g_aug_lag *= 1e3 / g_norm
 		return aug_lag, g_aug_lag.ravel()
 
 	for _ in range(max_iter):

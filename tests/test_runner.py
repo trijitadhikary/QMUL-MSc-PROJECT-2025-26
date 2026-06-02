@@ -8,6 +8,7 @@ from src.experiments.runner import (
 	RunResult,
 	build_noise_sweep,
 	build_prior_quality_sweep,
+	build_threshold_sweep,
 	run_single,
 	run_sweep,
 )
@@ -154,3 +155,38 @@ def test_build_noise_sweep_snr_values_set_correctly():
 	snrs = {c.snr for c in configs}
 	assert None in snrs
 	assert 3.0 in snrs
+
+
+# ---------------------------------------------------------------------------
+# build_threshold_sweep
+# ---------------------------------------------------------------------------
+
+def test_build_threshold_sweep_count():
+	configs = build_threshold_sweep(
+		threshold_values=[0.0, 0.1, 0.3],
+		algorithms=["NOTEARS", "SoftPriorNOTEARS"],
+		seeds=[1, 2],
+	)
+	# 3 thresholds × 2 algos × 2 seeds = 12
+	assert len(configs) == 12
+
+
+def test_build_threshold_sweep_thresholds_set():
+	configs = build_threshold_sweep(
+		threshold_values=[0.0, 0.5],
+		algorithms=["NOTEARS"],
+		seeds=[1],
+	)
+	thresholds = {c.notears_w_threshold for c in configs}
+	assert thresholds == {0.0, 0.5}
+
+
+def test_build_threshold_sweep_only_notears_algorithms():
+	configs = build_threshold_sweep(
+		threshold_values=[0.3],
+		algorithms=["NOTEARS", "PC"],
+		seeds=[1],
+	)
+	# Should still be built — caller is responsible for sensible choices
+	algos = {c.algorithm for c in configs}
+	assert algos == {"NOTEARS", "PC"}

@@ -30,12 +30,18 @@ from src.models.result import AlgorithmResult
 def _acyclicity(W: np.ndarray) -> float:
 	"""h(W) = tr(expm(W ∘ W)) − d.  Zero iff W is a DAG."""
 	d = W.shape[0]
-	return float(np.trace(expm(W * W)) - d)
+	W_sq = W * W
+	if np.any(W_sq > 50):
+		return np.inf
+	return float(np.trace(expm(W_sq)) - d)
 
 
 def _acyclicity_grad(W: np.ndarray) -> np.ndarray:
 	"""Gradient of h(W) w.r.t. W:  ∇h = (expm(W ∘ W))^T ∘ 2W."""
-	return expm(W * W).T * (2.0 * W)
+	W_sq = W * W
+	if np.any(W_sq > 50):
+		return np.full_like(W, np.nan)
+	return expm(W_sq).T * (2.0 * W)
 
 
 def _loss_and_grad(W: np.ndarray, X: np.ndarray) -> tuple[float, np.ndarray]:
@@ -68,7 +74,8 @@ def _notears_linear(
 		L_ρ(W, α) = f(W) + α·h(W) + (ρ/2)·h(W)^2
 	"""
 	n, d = X.shape
-	W = np.zeros((d, d), dtype=float)
+	W = np.random.default_rng(0).normal(0, 0.01 / max(d, 1), (d, d))
+	np.fill_diagonal(W, 0.0)
 	rho = 1.0
 	alpha = 0.0   # dual variable
 	h_prev = np.inf
@@ -80,8 +87,13 @@ def _notears_linear(
 		# the optimiser using bounds on w+ and w−; see variable splitting below)
 		h = _acyclicity(W_)
 		g_h = _acyclicity_grad(W_)
+		if not np.isfinite(h) or np.any(np.isnan(g_h)):
+			return np.inf, np.zeros_like(w_flat)
 		aug_lag = loss + (alpha + 0.5 * rho * h) * h
 		g_aug_lag = g_loss + (alpha + rho * h) * g_h
+		g_norm = np.linalg.norm(g_aug_lag)
+		if g_norm > 1e3:
+			g_aug_lag *= 1e3 / g_norm
 		return aug_lag, g_aug_lag.ravel()
 
 	for _ in range(max_iter):

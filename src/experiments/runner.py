@@ -250,7 +250,11 @@ def _run_single_internal(
 		elif config.algorithm == "GES":
 			result = run_ges(dataset)
 		elif config.algorithm == "NOTEARS":
-			result = run_notears(dataset)
+			result = run_notears(
+				dataset,
+				lambda1=config.notears_lambda1,
+				w_threshold=config.notears_w_threshold,
+			)
 		elif config.algorithm == "SoftPriorGES":
 			result = run_soft_prior_ges(dataset, priors, prior_scale=config.prior_scale)
 		elif config.algorithm == "SoftPriorNOTEARS":
@@ -419,6 +423,62 @@ def build_noise_sweep(
 					notears_lambda1=notears_lambda1,
 					notears_present_sharpness=notears_present_sharpness,
 					notears_w_threshold=notears_w_threshold,
+					dag_seed=seed,
+					prior_seed=seed,
+				))
+	return configs
+
+
+def build_threshold_sweep(
+	threshold_values: list[float],
+	algorithms: list[Algorithm],
+	snr: float | None = 2.0,
+	n_samples: int = 500,
+	n_nodes: int = 5,
+	edge_prob: float = 0.3,
+	mechanism: DataMechanism = "linear",
+	prior_coverage: float = 0.8,
+	prior_error_rate: float = 0.1,
+	prior_scale: float = 1.0,
+	notears_lambda1: float = 0.1,
+	notears_present_sharpness: float = 2.0,
+	seeds: list[int] | None = None,
+) -> list[ExperimentConfig]:
+	"""Build configs sweeping over ``w_threshold`` for NOTEARS-based algorithms.
+
+	Parameters
+	----------
+	threshold_values:
+		List of ``w_threshold`` values to test.
+	algorithms:
+		Algorithms to include (typically ``"NOTEARS"`` and/or
+		``"SoftPriorNOTEARS"``).
+	seeds:
+		DAG seeds for repeated runs.  Defaults to ``[7]``.
+
+	Returns
+	-------
+	list[ExperimentConfig]
+	"""
+	if seeds is None:
+		seeds = [7]
+	configs: list[ExperimentConfig] = []
+	for seed in seeds:
+		for thr in threshold_values:
+			for alg in algorithms:
+				configs.append(ExperimentConfig(
+					n_samples=n_samples,
+					n_nodes=n_nodes,
+					edge_prob=edge_prob,
+					mechanism=mechanism,
+					snr=snr,
+					algorithm=alg,
+					prior_coverage=prior_coverage,
+					prior_error_rate=prior_error_rate,
+					prior_scale=prior_scale,
+					notears_lambda1=notears_lambda1,
+					notears_present_sharpness=notears_present_sharpness,
+					notears_w_threshold=thr,
 					dag_seed=seed,
 					prior_seed=seed,
 				))
