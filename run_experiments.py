@@ -32,7 +32,6 @@ def run_noise_sweep() -> None:
             mechanism=mechanism,
             prior_coverage=0.8,
             prior_error_rate=0.1,
-            prior_scale=1.0,
             seeds=_SEEDS,
         )
         df = run_sweep(configs, verbose=True)
@@ -53,7 +52,6 @@ def run_prior_quality_sweep() -> None:
         edge_prob=_EDGE_PROB,
         mechanism="linear",
         prior_coverage=0.8,
-        prior_scale=1.0,
         seeds=_SEEDS,
     )
     df = run_sweep(configs, verbose=True)

@@ -127,7 +127,7 @@ class ExperimentConfig:
 	prior_error_rate: float = 0.0
 	prior_confidence_scheme: str = "fixed"
 	prior_scale: float = 1.0
-	prior_scale_adaptive: bool = False
+	prior_scale_adaptive: bool = True
 	prior_present_penalty_scale: float = 1.0
 	prior_absent_penalty_scale: float = 1.0
 	notears_lambda1: float = 0.1
@@ -136,7 +136,7 @@ class ExperimentConfig:
 	notears_w_threshold: float = 0.3
 	notears_present_penalty_shape: str = "exp"
 	notears_prior_penalty_mode: str = "additive"
-	notears_auto_w_threshold: bool = False
+	notears_auto_w_threshold: bool = True
 	notears_orient_from_weights: bool = False
 	dag_seed: int = 7
 	prior_seed: int = 0
@@ -502,6 +502,7 @@ def build_noise_sweep(
 	prior_coverage: float = 0.8,
 	prior_error_rate: float = 0.1,
 	prior_scale: float = 1.0,
+	prior_scale_adaptive: bool = True,
 	prior_present_penalty_scale: float = 1.0,
 	prior_absent_penalty_scale: float = 1.0,
 	notears_lambda1: float = 0.1,
@@ -554,6 +555,7 @@ def build_noise_sweep(
 					prior_coverage=prior_coverage,
 					prior_error_rate=prior_error_rate,
 					prior_scale=prior_scale,
+					prior_scale_adaptive=prior_scale_adaptive,
 					prior_present_penalty_scale=prior_present_penalty_scale,
 					prior_absent_penalty_scale=prior_absent_penalty_scale,
 					notears_lambda1=notears_lambda1,
@@ -561,8 +563,6 @@ def build_noise_sweep(
 					notears_w_threshold=notears_w_threshold,
 					notears_present_penalty_shape=notears_present_penalty_shape,
 					notears_prior_penalty_mode=notears_prior_penalty_mode,
-				notears_auto_w_threshold=False,
-				notears_orient_from_weights=False,
 					dag_seed=seed,
 					prior_seed=seed,
 				))
@@ -581,6 +581,7 @@ def build_threshold_sweep(
 	prior_coverage: float = 0.8,
 	prior_error_rate: float = 0.1,
 	prior_scale: float = 1.0,
+	prior_scale_adaptive: bool = True,
 	prior_present_penalty_scale: float = 1.0,
 	prior_absent_penalty_scale: float = 1.0,
 	notears_lambda1: float = 0.1,
@@ -632,6 +633,7 @@ def build_threshold_sweep(
 					prior_coverage=prior_coverage,
 					prior_error_rate=prior_error_rate,
 					prior_scale=prior_scale,
+					prior_scale_adaptive=prior_scale_adaptive,
 					prior_present_penalty_scale=prior_present_penalty_scale,
 					prior_absent_penalty_scale=prior_absent_penalty_scale,
 					notears_lambda1=notears_lambda1,
@@ -639,8 +641,6 @@ def build_threshold_sweep(
 					notears_w_threshold=thr,
 					notears_present_penalty_shape=notears_present_penalty_shape,
 					notears_prior_penalty_mode=notears_prior_penalty_mode,
-				notears_auto_w_threshold=False,
-				notears_orient_from_weights=False,
 					dag_seed=seed,
 					prior_seed=seed,
 				))
@@ -658,6 +658,7 @@ def build_prior_quality_sweep(
 	prior_mode: str = "adjacency",
 	prior_coverage: float = 0.8,
 	prior_scale: float = 1.0,
+	prior_scale_adaptive: bool = True,
 	prior_present_penalty_scale: float = 1.0,
 	prior_absent_penalty_scale: float = 1.0,
 	notears_lambda1: float = 0.1,
@@ -709,6 +710,7 @@ def build_prior_quality_sweep(
 					prior_coverage=prior_coverage,
 					prior_error_rate=err,
 					prior_scale=prior_scale,
+					prior_scale_adaptive=prior_scale_adaptive,
 					prior_present_penalty_scale=prior_present_penalty_scale,
 					prior_absent_penalty_scale=prior_absent_penalty_scale,
 					notears_lambda1=notears_lambda1,
@@ -716,8 +718,6 @@ def build_prior_quality_sweep(
 					notears_w_threshold=notears_w_threshold,
 					notears_present_penalty_shape=notears_present_penalty_shape,
 					notears_prior_penalty_mode=notears_prior_penalty_mode,
-				notears_auto_w_threshold=False,
-				notears_orient_from_weights=False,
 					dag_seed=seed,
 					prior_seed=seed,
 				))

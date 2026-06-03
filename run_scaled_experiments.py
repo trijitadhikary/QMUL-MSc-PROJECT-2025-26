@@ -43,7 +43,6 @@ _SEEDS = list(range(10))
 _EDGE_PROB = 0.4
 _PRIOR_COVERAGE = 0.8
 _PRIOR_ERROR_RATE = 0.1
-_PRIOR_SCALE = 1.0
 
 _OUTPUT_DIR = Path("data")
 
@@ -74,14 +73,13 @@ def run_scale_sweep() -> pd.DataFrame:
                 mechanism=mechanism,
                 prior_coverage=_PRIOR_COVERAGE,
                 prior_error_rate=_PRIOR_ERROR_RATE,
-                prior_scale=_PRIOR_SCALE,
                 seeds=_SEEDS,
             )
             df = run_sweep(configs, verbose=True)
             results.append(df)
 
-    combined = pd.concat(results, ignore_index=True)
-    csv_path = _OUTPUT_DIR / "scale_sweep_results.csv"
+        combined = pd.concat(results, ignore_index=True)
+        csv_path = _OUTPUT_DIR / "scale_sweep_results.csv"
     combined.to_csv(csv_path, index=False)
     print(f"\n -> Saved to {csv_path}  ({len(combined)} runs)")
     return combined
@@ -113,7 +111,6 @@ def run_noise_sweep_fine() -> pd.DataFrame:
             mechanism=mechanism,
             prior_coverage=_PRIOR_COVERAGE,
             prior_error_rate=_PRIOR_ERROR_RATE,
-            prior_scale=_PRIOR_SCALE,
             seeds=_SEEDS,
         )
         df = run_sweep(configs, verbose=True)
@@ -152,7 +149,6 @@ def run_sample_sweep() -> pd.DataFrame:
             mechanism=_MECHANISM,
             prior_coverage=_PRIOR_COVERAGE,
             prior_error_rate=_PRIOR_ERROR_RATE,
-            prior_scale=_PRIOR_SCALE,
             seeds=_SEEDS,
         )
         df = run_sweep(configs, verbose=True)
@@ -194,7 +190,6 @@ def run_threshold_sweep() -> pd.DataFrame:
             mechanism=mechanism,
             prior_coverage=_PRIOR_COVERAGE,
             prior_error_rate=_PRIOR_ERROR_RATE,
-            prior_scale=_PRIOR_SCALE,
             seeds=_SEEDS,
         )
         df = run_sweep(configs, verbose=True)
