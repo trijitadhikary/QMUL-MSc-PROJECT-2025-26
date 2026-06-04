@@ -255,4 +255,7 @@ pytest tests/ -v    # verbose
 | NOTEARS top-k edge ranking (`top_k_edges`) | Complete |
 | Ensemble consensus (`src/utils/ensemble.py`) | Complete |
 | GES crash fix (causal-learn NumPy 2.x compat) | Complete |
+| Bootstrap stability experiment (Sachs, 100 resamples) | Complete |
+| NOTEARS sign orientation experiment | Complete |
+| BIC-driven top-k selection experiment | Complete |
 | Experimental evaluation / results analysis | Complete |

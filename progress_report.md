@@ -340,17 +340,29 @@ dataset.
 | Dataset | Best individual | adjF1 | Best ensemble | adjF1 |
 |---------|----------------|:-----:|--------------|:-----:|
 | Synthetic 10-node | SoftPriorGES | 0.655 | SPG + SPNOTEARS top-17 | 0.684 |
-| Sachs (real) | SoftPriorGES | 0.480 | SPG + NOTEARS top-10 | **0.606** |
+| Sachs (real) | SoftPriorGES | 0.480 | Boot0.4 + NOTEARS top-10 | **0.606** |
 
-The ensemble (SoftPriorGES + NOTEARS top-10, majority) is the
-single best cross-dataset configuration:
+The ensemble (SoftPriorGES + NOTEARS top-10, majority) remains the
+best cross-dataset configuration (tested on both synthetic and Sachs):
 - Synthetic 10-node: adjF1 **0.656**, oriF1 0.234
 - Sachs: adjF1 **0.606**, oriF1 0.121
 - Average adjF1: **0.631** (+11% over SoftPriorGES alone)
 
-**All "What's Next" items now complete.** All ablation studies,
-experimental sweeps, and improvements have been implemented and
-documented.
+On Sachs data alone, **Bootstrap SPG (thr=0.4) + NOTEARS top-10**
+achieves the same adjF1 (0.606) with **2.3× better orientation**
+(oriF1 0.278 vs 0.121) — see below.
+
+**Additional Sachs Experiments (2026-06-03)**
+
+Three follow-up experiments on Sachs data:
+
+| Experiment | Best config | adjF1 | oriF1 | Key finding |
+|------------|-------------|:-----:|:-----:|-------------|
+| **Bootstrap stability** (SoftPriorGES, 100 resamples) | Boot0.4 + NT10 | **0.606** | **0.278** | Bootstrap skeleton improves orientation; NOTEARS fills missing edges |
+| **NOTEARS sign orientation** | N/A | — | 0.000 | Weight signs destroy all directional signal |
+| **BIC-driven top-k** | BIC(k=20) + SPG | 0.500 | 0.108 | BIC selects k=20; worse than fixed top-10 ensemble |
+
+All experiments, ablation studies, and improvements are now complete.
 
 **Repository**
 
