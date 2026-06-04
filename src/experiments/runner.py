@@ -4,6 +4,8 @@ Supports sweeping over:
   - noise levels (SNR)
   - prior error rates (reliability of domain knowledge)
   - prior coverage fractions
+  - graph density (edge_prob)
+  - graph topology (Erdős–Rényi, scale-free, degree-bounded)
   - algorithms: PC, GES, NOTEARS, SoftPriorGES, SoftPriorNOTEARS
   - data generators: linear, nonlinear (tanh / quadratic / cubic)
 
@@ -47,6 +49,7 @@ from src.utils.metrics import StructuralMetrics, compute_structural_metrics
 
 Algorithm = Literal["PC", "GES", "NOTEARS", "SoftPriorGES", "SoftPriorNOTEARS"]
 DataMechanism = Literal["linear", "tanh", "quadratic", "cubic", "sachs"]
+GraphType = Literal["erdos_renyi", "scale_free", "degree_bounded"]
 
 
 @dataclass(frozen=True)
@@ -60,7 +63,16 @@ class ExperimentConfig:
 	n_nodes:
 		Number of variables in the DAG.
 	edge_prob:
-		Bernoulli edge probability for random DAG generation.
+		Bernoulli edge probability for random DAG generation (approximate
+		for ``graph_type="scale_free"``).
+	graph_type:
+		DAG topology: ``"erdos_renyi"`` (default), ``"scale_free"``
+		(Barabási–Albert + topological ordering), or ``"degree_bounded"``
+		(Erdős–Rényi with in‑/out‑degree caps).
+	max_in_degree:
+		Maximum in-degree per node (only for ``graph_type="degree_bounded"``).
+	max_out_degree:
+		Maximum out-degree per node (only for ``graph_type="degree_bounded"``).
 	mechanism:
 		Data-generating mechanism: ``"linear"`` or a nonlinear variant.
 	snr:
@@ -119,6 +131,9 @@ class ExperimentConfig:
 	n_samples: int = 500
 	n_nodes: int = 5
 	edge_prob: float = 0.3
+	graph_type: GraphType = "erdos_renyi"
+	max_in_degree: int | None = None
+	max_out_degree: int | None = None
 	mechanism: DataMechanism = "linear"
 	snr: float | None = None
 	algorithm: Algorithm = "PC"
@@ -176,8 +191,11 @@ class RunResult:
 	notears_prior_penalty_mode: str
 	notears_auto_w_threshold: bool
 	notears_orient_from_weights: bool
+	graph_type: str
 	dag_seed: int
 	prior_seed: int
+	max_in_degree: int | None = None
+	max_out_degree: int | None = None
 
 	# Metrics
 	shd: int = 0
@@ -230,6 +248,9 @@ def _run_single_internal(
 		n_samples=config.n_samples,
 		n_nodes=config.n_nodes,
 		edge_prob=config.edge_prob,
+		graph_type=config.graph_type,
+		max_in_degree=config.max_in_degree,
+		max_out_degree=config.max_out_degree,
 		mechanism=config.mechanism,
 		snr=config.snr,
 		algorithm=config.algorithm,
@@ -265,6 +286,9 @@ def _run_single_internal(
 				n_nodes=config.n_nodes,
 				edge_prob=config.edge_prob,
 				seed=config.dag_seed,
+				graph_type=config.graph_type,
+				max_in_degree=config.max_in_degree,
+				max_out_degree=config.max_out_degree,
 			)
 		else:
 			dataset = generate_nonlinear_dag_data(
@@ -709,6 +733,85 @@ def build_prior_quality_sweep(
 					prior_mode=prior_mode,
 					prior_coverage=prior_coverage,
 					prior_error_rate=err,
+					prior_scale=prior_scale,
+					prior_scale_adaptive=prior_scale_adaptive,
+					prior_present_penalty_scale=prior_present_penalty_scale,
+					prior_absent_penalty_scale=prior_absent_penalty_scale,
+					notears_lambda1=notears_lambda1,
+					notears_present_sharpness=notears_present_sharpness,
+					notears_w_threshold=notears_w_threshold,
+					notears_present_penalty_shape=notears_present_penalty_shape,
+					notears_prior_penalty_mode=notears_prior_penalty_mode,
+					dag_seed=seed,
+					prior_seed=seed,
+				))
+	return configs
+
+
+def build_density_sweep(
+	edge_prob_values: list[float],
+	algorithms: list[Algorithm],
+	snr: float | None = 2.0,
+	n_samples: int = 500,
+	n_nodes: int = 10,
+	mechanism: DataMechanism = "linear",
+	prior_mode: str = "adjacency",
+	prior_coverage: float = 0.8,
+	prior_error_rate: float = 0.1,
+	prior_scale: float = 1.0,
+	prior_scale_adaptive: bool = True,
+	prior_present_penalty_scale: float = 1.0,
+	prior_absent_penalty_scale: float = 1.0,
+	notears_lambda1: float = 0.1,
+	notears_present_sharpness: float = 2.0,
+	notears_w_threshold: float = 0.3,
+	notears_present_penalty_shape: str = "exp",
+	notears_prior_penalty_mode: str = "additive",
+	graph_type: GraphType = "erdos_renyi",
+	max_in_degree: int | None = None,
+	max_out_degree: int | None = None,
+	seeds: list[int] | None = None,
+) -> list[ExperimentConfig]:
+	"""Build configs sweeping over edge probability (graph density).
+
+	Parameters
+	----------
+	edge_prob_values:
+		List of edge probabilities to test.
+	algorithms:
+		Algorithms to include.
+	graph_type:
+		DAG topology (default ``"erdos_renyi"``).  Pass ``"scale_free"`` or
+		``"degree_bounded"`` to compare different graph families at matched
+		density.
+	max_in_degree, max_out_degree:
+		Degree caps for ``graph_type="degree_bounded"``.
+	seeds:
+		DAG seeds for repeated runs.  Defaults to ``[7]``.
+
+	Returns
+	-------
+	list[ExperimentConfig]
+	"""
+	if seeds is None:
+		seeds = [7]
+	configs: list[ExperimentConfig] = []
+	for seed in seeds:
+		for ep in edge_prob_values:
+			for alg in algorithms:
+				configs.append(ExperimentConfig(
+					n_samples=n_samples,
+					n_nodes=n_nodes,
+					edge_prob=ep,
+					graph_type=graph_type,
+					max_in_degree=max_in_degree,
+					max_out_degree=max_out_degree,
+					mechanism=mechanism,
+					snr=snr,
+					algorithm=alg,
+					prior_mode=prior_mode,
+					prior_coverage=prior_coverage,
+					prior_error_rate=prior_error_rate,
 					prior_scale=prior_scale,
 					prior_scale_adaptive=prior_scale_adaptive,
 					prior_present_penalty_scale=prior_present_penalty_scale,

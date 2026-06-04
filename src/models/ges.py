@@ -13,6 +13,52 @@ from causallearn.search.ScoreBased.GES import ges
 from src.generators.linear_gaussian import SyntheticDataset
 from src.models.result import AlgorithmResult, causallearn_graph_to_adjacency
 
+# ── Monkey-patch causallearn BIC score bug ──────────────────────────────
+# causallearn's local_score_BIC_from_cov at:
+#   causallearn/score/LocalScoreFunction.py:140
+# does:
+#   sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+# which fails with newer numpy because the matmul returns a 2-D (1x1) array
+# and float() refuses to convert it.
+#
+# We patch the reference in the GES module so that when ges() resolves the
+# name `local_score_BIC_from_cov` it gets our fixed version.  The patched
+# function preserves __name__ so LocalScoreClass correctly routes through
+# the cov-based code path.
+
+from causallearn.search.ScoreBased import GES as _GES  # noqa: E402
+
+
+def _patched_local_score_BIC_from_cov(Data, i, PAi, parameters=None):
+    cov, n = Data
+
+    if parameters is None:
+        lambda_value = 0.5
+    else:
+        lambda_value = parameters["lambda_value"]
+
+    sigma = cov[i, i]
+    if len(PAi) > 0:
+        yX = cov[np.ix_([i], PAi)]
+        XX = cov[np.ix_(PAi, PAi)]
+        try:
+            XX_inv = np.linalg.inv(XX)
+        except np.linalg.LinAlgError:
+            XX_inv = np.linalg.pinv(XX)
+        sigma = float(np.asarray(cov[i, i] - yX @ XX_inv @ yX.T).squeeze())
+
+    if sigma <= 0:
+        sigma = np.finfo(float).eps
+
+    likelihood = -0.5 * n * (1 + np.log(sigma))
+    penalty = lambda_value * (len(PAi) + 1) * np.log(n)
+    return likelihood - penalty
+
+
+_patched_local_score_BIC_from_cov.__name__ = "local_score_BIC_from_cov"
+_patched_local_score_BIC_from_cov.__qualname__ = "local_score_BIC_from_cov"
+_GES.local_score_BIC_from_cov = _patched_local_score_BIC_from_cov
+
 
 def run_ges(
 	dataset: SyntheticDataset,

@@ -9,7 +9,7 @@ import numpy as np
 
 from src.generators.linear_gaussian import (
 	SyntheticDataset,
-	_strictly_lower_triangular_matrix,
+	_erdos_renyi_adjacency,
 )
 
 # ---------------------------------------------------------------------------
@@ -85,7 +85,7 @@ def generate_nonlinear_dag_data(
 
 	f = _MECHANISMS[mechanism]
 	rng = np.random.default_rng(seed)
-	adjacency = _strictly_lower_triangular_matrix(n_nodes=n_nodes, edge_prob=edge_prob, rng=rng)
+	adjacency = _erdos_renyi_adjacency(n_nodes=n_nodes, edge_prob=edge_prob, rng=rng)
 
 	weights = rng.uniform(weight_low, weight_high, size=(n_nodes, n_nodes))
 	signs = rng.choice(np.array([-1.0, 1.0]), size=(n_nodes, n_nodes))
