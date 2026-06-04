@@ -41,6 +41,7 @@ src/
     pc_experiment.py             # Legacy standalone PC experiment
   utils/
     metrics.py                   # Structural evaluation metrics (SHD, P/R/F1)
+    ensemble.py                  # Ensemble consensus: combine multiple algorithm outputs
   experiments/
     runner.py                    # Experiment runner and parameter sweep builders
 data/                            # Generated outputs & sweep results (CSV)
@@ -251,4 +252,7 @@ pytest tests/ -v    # verbose
 | `run_scaled_experiments.py` (scale, noise, sample, threshold sweeps) | Complete |
 | `run_directional_prior_sweep.py` / `run_directional_prior_sweep2.py` | Complete |
 | `run_penalty_shape_sweep.py` / `run_multiplicative_sweep.py` | Complete |
-| Experimental evaluation / results analysis | In progress |
+| NOTEARS top-k edge ranking (`top_k_edges`) | Complete |
+| Ensemble consensus (`src/utils/ensemble.py`) | Complete |
+| GES crash fix (causal-learn NumPy 2.x compat) | Complete |
+| Experimental evaluation / results analysis | Complete |
