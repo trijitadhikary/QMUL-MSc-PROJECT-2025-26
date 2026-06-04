@@ -146,24 +146,44 @@ def _notears_linear(
 	return W
 
 
-def _weights_to_adjacency(W: np.ndarray, orient_from_weights: bool = False) -> np.ndarray:
-	"""Convert thresholded weight matrix to binary adjacency.
+def _weights_to_adjacency(
+	W: np.ndarray,
+	w_threshold: float = 0.0,
+	orient_from_weights: bool = False,
+	top_k_edges: int | None = None,
+) -> np.ndarray:
+	"""Convert weight matrix to binary adjacency.
+
+	When ``top_k_edges`` is set, the *k* edges with largest absolute weight
+	are retained (global threshold is ignored).  Otherwise standard
+	thresholding at ``w_threshold`` is used.
 
 	When ``orient_from_weights=True``, for each unordered pair (i,j) the
 	direction with the larger absolute weight is chosen, preventing 2-cycles.
 	"""
 	d = W.shape[0]
+
+	if top_k_edges is not None:
+		flat_idx = np.argsort(np.abs(W).ravel())[::-1]
+		adj = np.zeros((d, d), dtype=int)
+		for idx in flat_idx[:top_k_edges]:
+			i, j = divmod(idx, d)
+			if i != j:
+				adj[i, j] = 1
+		return adj
+
+	thresh = (np.abs(W) > w_threshold).astype(int)
 	if orient_from_weights:
 		adj = np.zeros((d, d), dtype=int)
 		for i in range(d):
 			for j in range(i + 1, d):
-				if W[i, j] != 0 or W[j, i] != 0:
+				if thresh[i, j] or thresh[j, i]:
 					if abs(W[i, j]) >= abs(W[j, i]):
 						adj[i, j] = 1
 					else:
 						adj[j, i] = 1
 		return adj
-	return (np.abs(W) > 0).astype(int)
+	return thresh
 
 
 # ---------------------------------------------------------------------------
@@ -178,6 +198,7 @@ def run_notears(
 	rho_max: float = 1e16,
 	w_threshold: float = 0.3,
 	orient_from_weights: bool = False,
+	top_k_edges: int | None = None,
 ) -> AlgorithmResult:
 	"""Run linear NOTEARS on a pre-generated dataset.
 
@@ -196,12 +217,16 @@ def run_notears(
 		Maximum value for the penalty parameter ρ in the augmented Lagrangian.
 	w_threshold:
 		Edge weights with absolute value below this threshold are zeroed out
-		after optimisation to produce a sparse binary graph.
+		after optimisation to produce a sparse binary graph.  Ignored when
+		``top_k_edges`` is set.
 	orient_from_weights:
 		If ``True``, for each pair (i,j) the direction with the larger
 		absolute weight is chosen, preventing 2-cycles in the estimated
 		adjacency matrix.  If ``False`` (default), standard thresholding
 		is used.
+	top_k_edges:
+		If set, keep the *k* edges with largest absolute weight regardless
+		of threshold.  Overrides ``w_threshold``.
 
 	Returns
 	-------
@@ -216,16 +241,24 @@ def run_notears(
 
 	X = dataset.data.to_numpy(dtype=float)
 
+	# When top_k_edges is used, keep all weights (threshold=0) so the
+	# top-k ranking has the full distribution to choose from.
+	inner_threshold = 0.0 if top_k_edges is not None else w_threshold
+
 	W = _notears_linear(
 		X=X,
 		lambda1=lambda1,
 		max_iter=max_iter,
 		h_tol=h_tol,
 		rho_max=rho_max,
-		w_threshold=w_threshold,
+		w_threshold=inner_threshold,
 	)
 
-	estimated_adj = _weights_to_adjacency(W, orient_from_weights)
+	estimated_adj = _weights_to_adjacency(
+		W, w_threshold=w_threshold,
+		orient_from_weights=orient_from_weights,
+		top_k_edges=top_k_edges,
+	)
 
 	return AlgorithmResult(
 		algorithm="NOTEARS",
