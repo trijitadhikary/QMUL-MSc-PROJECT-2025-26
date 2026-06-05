@@ -727,6 +727,6 @@ def build_prior_quality_sweep(
 				notears_auto_w_threshold=False,
 				notears_orient_from_weights=False,
 					dag_seed=seed,
-					prior_seed=seed,
+					prior_seed=seed * 1000 + round(err * 100),
 				))
 	return configs
