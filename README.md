@@ -19,14 +19,20 @@ parameterised experiment runner with structural evaluation metrics.
 
 ```
 run_experiments.py               # Full experiment sweeps (noise sensitivity + prior quality)
+run_scaled_experiments.py        # Scaled sweeps: node count, fine noise grid, sample size, thresholds
+run_directional_prior_sweep.py   # Sweep: orientation vs adjacency prior modes
+run_directional_prior_sweep2.py  # Follow-up: higher prior_scale with directional priors
+run_multiplicative_sweep.py      # Sweep: additive vs multiplicative prior penalty modes
+run_penalty_shape_sweep.py       # Sweep: alternative penalty shapes for SoftPriorNOTEARS
 src/
   main.py                        # Entry point — runs a demo parameter sweep
   generators/
     linear_gaussian.py           # Linear-Gaussian DAG SEM generator + noise injection
     nonlinear_gaussian.py        # Nonlinear SEM generator (tanh / quadratic / cubic)
     prior_knowledge.py           # Derives soft prior statements from ground-truth DAGs
+    real_data.py                 # Real-world dataset loader (Sachs protein-signalling)
   models/
-    result.py                    # Shared AlgorithmResult output type
+    result.py                    # Shared AlgorithmResult output type + causal-learn converter
     pc.py                        # PC algorithm wrapper (causal-learn)
     ges.py                       # GES wrapper (causal-learn)
     notears.py                   # NOTEARS linear implementation from scratch
@@ -35,10 +41,11 @@ src/
     pc_experiment.py             # Legacy standalone PC experiment
   utils/
     metrics.py                   # Structural evaluation metrics (SHD, P/R/F1)
+    ensemble.py                  # Ensemble consensus: combine multiple algorithm outputs
   experiments/
     runner.py                    # Experiment runner and parameter sweep builders
 data/                            # Generated outputs & sweep results (CSV)
-tests/                           # pytest test suite (102 tests, all passing)
+tests/                           # pytest test suite (139 tests, all passing)
 ```
 
 ---
@@ -51,7 +58,8 @@ tests/                           # pytest test suite (102 tests, all passing)
 |---|---|
 | `generators/linear_gaussian.py` | Generates random DAGs and samples from linear-Gaussian SEMs; supports additive and measurement noise injection (SNR-controlled or fixed scale) |
 | `generators/nonlinear_gaussian.py` | Same DAG structure but with nonlinear mechanisms: `tanh`, sign-preserving `quadratic`, and `cubic` |
-| `generators/prior_knowledge.py` | Samples prior statements (edge present/absent) from the ground-truth DAG with configurable coverage, error rate, and confidence scheme (`fixed`, `uniform_random`, `tiered`) |
+| `generators/prior_knowledge.py` | Samples prior statements (edge present/absent) from the ground-truth DAG with configurable coverage, error rate, and confidence scheme (`fixed`, `uniform_random`, `tiered`). Supports two prior modes: `"adjacency"` (pairs from all directed pairs) and `"orientation"` (paired directional statements per true edge) |
+| `generators/real_data.py` | Loads the Sachs protein-signalling network (Sachs et al., Science 2005) with consensus ground-truth DAG (11 nodes, 17 edges, 853 samples) |
 
 ### Algorithms
 
@@ -59,9 +67,9 @@ tests/                           # pytest test suite (102 tests, all passing)
 |---|---|---|
 | `models/pc.py` | PC (Peter-Clark) | Wraps causal-learn; Fisher-Z independence test |
 | `models/ges.py` | GES (Greedy Equivalence Search) | Wraps causal-learn; local BIC score |
-| `models/notears.py` | NOTEARS linear | Implemented from scratch; augmented Lagrangian with L1 regularisation |
-| `models/soft_prior_notears.py` | **Soft-Prior NOTEARS** (proposed) | Adds per-edge penalty terms to the NOTEARS objective: attraction for claimed-present edges, repulsion for claimed-absent edges |
-| `models/soft_prior_ges.py` | **Soft-Prior GES** (proposed) | Greedy DAG search with `S_total(G|D) = BIC(G|D) − prior_scale · Σ λ_ij · I[violated]` |
+| `models/notears.py` | NOTEARS linear | Implemented from scratch; augmented Lagrangian with L1 regularisation. Optionally resolves 2-cycles via `orient_from_weights` |
+| `models/soft_prior_notears.py` | **Soft-Prior NOTEARS** (proposed) | Adds per-edge penalty terms to the NOTEARS objective. Supports 4 penalty shapes (`exp`, `1_minus_exp`, `log1p`, `l1`), two penalty modes (`additive`, `multiplicative`), and asymmetric present/absent weighting |
+| `models/soft_prior_ges.py` | **Soft-Prior GES** (proposed) | Greedy DAG search with `S_total(G|D) = BIC(G|D) − prior_scale · Σ λ_ij · I[violated]`. Supports asymmetric present/absent penalty scaling |
 
 ### Evaluation
 
@@ -73,16 +81,28 @@ tests/                           # pytest test suite (102 tests, all passing)
 
 | Module | Description |
 |---|---|
-| `experiments/runner.py` | `ExperimentConfig` + `RunResult` dataclasses; `run_single()` for end-to-end single runs with error capture; `run_sweep()` returning a `pd.DataFrame`; `build_noise_sweep()` and `build_prior_quality_sweep()` for parameterised grid sweeps |
+| `experiments/runner.py` | `ExperimentConfig` + `RunResult` dataclasses; `run_single()` for end-to-end single runs with error capture; `run_sweep()` returning a `pd.DataFrame`; `build_noise_sweep()`, `build_prior_quality_sweep()`, and `build_threshold_sweep()` for parameterised grid sweeps |
 
-The `ExperimentConfig` exposes tunable NOTEARS hyperparameters in addition to
-the standard settings:
+The `ExperimentConfig` exposes many tunable parameters:
 
 | Field | Default | Description |
 |---|---|---|
+| `prior_mode` | `"adjacency"` | Prior generation mode: `"adjacency"` (all directed pairs) or `"orientation"` (paired directional statements) |
+| `prior_coverage` | 1.0 | Fraction of pairs/edges with a prior statement |
+| `prior_error_rate` | 0.0 | Fraction of deliberately incorrect prior statements |
+| `prior_confidence_scheme` | `"fixed"` | How confidence weights are assigned (`fixed`, `uniform_random`, `tiered`) |
+| `prior_scale` | 1.0 | Global multiplier for the prior penalty |
+| `prior_scale_adaptive` | False | If True, compute prior_scale from SNR automatically |
+| `prior_present_penalty_scale` | 1.0 | Multiplier on present-statement confidences |
+| `prior_absent_penalty_scale` | 1.0 | Multiplier on absent-statement confidences |
 | `notears_lambda1` | 0.1 | L1 sparsity on W |
+| `notears_lambda1_adaptive` | False | Scale lambda1 by sqrt(n_nodes / 10) |
 | `notears_present_sharpness` | 2.0 | α in `exp(-α·w²)` for "present" prior penalty |
 | `notears_w_threshold` | 0.3 | Post-processing: weights below this → 0 |
+| `notears_present_penalty_shape` | `"exp"` | Shape function for present-prior penalties (`exp`, `1_minus_exp`, `log1p`, `l1`) |
+| `notears_prior_penalty_mode` | `"additive"` | Prior penalty mode (`additive` or `multiplicative`) |
+| `notears_auto_w_threshold` | False | Override w_threshold with mechanism-optimal value |
+| `notears_orient_from_weights` | False | Resolve 2-cycles by keeping the direction with larger absolute weight |
 
 ---
 
@@ -94,9 +114,21 @@ soft penalty derived from partial prior knowledge:
 $$S_\text{total}(G \mid D) = S(G \mid D) + \sum_{(i,j)} \lambda_{ij} \cdot \text{penalty}_{ij}(G)$$
 
 - $\lambda_{ij} \in (0, 1]$ is the confidence in the prior statement for edge $i \to j$.
-- For **present** priors (NOTEARS variant): $\text{penalty} = \lambda \cdot e^{-\alpha w^2}$ (smooth attraction toward non-zero weight).
-- For **absent** priors (NOTEARS variant): $\text{penalty} = \lambda \cdot w^2$ (quadratic repulsion toward zero).
-- For the GES variant, the penalty is a discrete indicator of constraint violation scaled by $\lambda_{ij}$.
+
+**NOTEARS variant** — additive penalties are differentiable and integrated into the augmented Lagrangian loop:
+
+| Shape | Formula | Behaviour |
+|---|---|---|
+| `exp` | $e^{-\alpha w^2}$ | Decays to 0; attraction at small weights |
+| `1_minus_exp` | $1 - e^{-\alpha w^2}$ | Saturates at 1; sustained gradient |
+| `log1p` | $\log(1 + w^2)$ | Logarithmic; gentle everywhere |
+| `l1` | $\sqrt{w^2 + \varepsilon} \approx \|w\|$ | Constant gradient for all $\|w\| > 0$ |
+
+Absent-prior penalty: $\text{penalty} = \lambda \cdot w^2$ (quadratic repulsion toward zero).
+
+**Multiplicative mode** modulates the L1 coefficient per edge instead of adding a separate penalty term: present edges get L1 multiplied by $\max(0, 1 - \text{prior\_scale})$, absent edges by $1 + \text{prior\_scale}$.
+
+**GES variant**: discrete penalty $-\text{prior\_scale} \cdot \sum \lambda_{ij} \cdot \mathbb{I}[\text{violated}]$ subtracted from BIC during greedy hill-climbing (add/remove/reverse operations).
 
 ---
 
@@ -131,8 +163,19 @@ python -m src.main
 # Demo sweep with data export
 python -m src.main --save-data --output-dir data/generated
 
-# Full experiment sweeps: noise sensitivity + prior quality (240 runs)
+# Full experiment sweeps: noise sensitivity + prior quality
 python run_experiments.py
+
+# Scaled sweeps: 10/15/20 nodes, fine noise grid, sample size, threshold
+python run_scaled_experiments.py
+
+# Directional prior sweeps (orientation vs adjacency mode)
+python run_directional_prior_sweep.py
+python run_directional_prior_sweep2.py
+
+# Penalty shape and mode sweeps
+python run_penalty_shape_sweep.py
+python run_multiplicative_sweep.py
 ```
 
 ### Experiment sweeps
@@ -147,10 +190,17 @@ python run_experiments.py
 Results are saved to `data/noise_sweep_results.csv` and
 `data/prior_quality_sweep_results.csv`.
 
+`run_scaled_experiments.py` runs four additional sweeps:
+
+- **Scale sweep** — 10/15/20 nodes × [linear, tanh] × 5 algorithms × 3 SNR × 10 seeds
+- **Fine noise sweep** — 10 nodes, SNR [clean, 4, 2, 1, 0.5] × 5 algorithms × 2 mechanisms × 10 seeds
+- **Sample sweep** — 10 nodes, samples [100, 300, 1000, 5000] × 5 algorithms × SNR=2 × 10 seeds
+- **Threshold sweep** — w_threshold [0.0, 0.1, 0.2, 0.3, 0.5, 0.7] for NOTEARS / SoftPriorNOTEARS
+
 ## Test
 
 ```powershell
-pytest              # 102 tests, all passing
+pytest              # 139 tests, all passing
 pytest tests/ -v    # verbose
 ```
 
@@ -163,14 +213,15 @@ pytest tests/ -v    # verbose
 | `test_linear_gaussian.py` | 1 | Generator shapes and DAG validity |
 | `test_noise_injection.py` | 10 | SNR mode, measurement mode, validation errors |
 | `test_nonlinear_gaussian.py` | 13 | All 3 mechanisms, reproducibility, edge cases |
-| `test_prior_knowledge.py` | 14 | Coverage, error rates, confidence schemes, matrix output |
-| `test_metrics.py` | 13 | SHD, adjacency/orientation P/R/F1 |
+| `test_prior_knowledge.py` | 23 | Coverage, error rates, confidence schemes, matrix output, orientation mode |
+| `test_metrics.py` | 15 | SHD, adjacency/orientation P/R/F1 |
 | `test_baselines.py` | 15 | PC, GES, NOTEARS wrappers and output validation |
-| `test_soft_prior_methods.py` | 14 | SoftPriorGES and SoftPriorNOTEARS |
-| `test_runner.py` | 15 | Configs, single runs, sweep builders, DataFrame output |
-| `test_main.py` | 4 | Smoke test for entry point |
+| `test_soft_prior_methods.py` | 31 | SoftPriorGES, SoftPriorNOTEARS, penalty shapes, multiplicative mode |
+| `test_runner.py` | 19 | Configs, single runs, sweep builders, Sachs integration, threshold sweep |
+| `test_main.py` | 3 | Smoke test for entry point |
 | `test_pc_experiment.py` | 1 | Legacy PC experiment |
-| **Total** | **102** | **All passing** |
+| `test_real_data.py` | 8 | Sachs consensus DAG, data loading, runner integration |
+| **Total** | **139** | **All passing** |
 
 ---
 
@@ -181,7 +232,8 @@ pytest tests/ -v    # verbose
 | Linear-Gaussian SEM generator | Complete |
 | Noise injection (additive / measurement) | Complete |
 | Nonlinear SEM generator | Complete |
-| Prior knowledge generator | Complete |
+| Prior knowledge generator (adjacency + orientation modes) | Complete |
+| Sachs real-world dataset loader | Complete |
 | Structural evaluation metrics | Complete |
 | PC baseline wrapper | Complete |
 | GES baseline wrapper | Complete |
@@ -189,7 +241,21 @@ pytest tests/ -v    # verbose
 | Soft-Prior NOTEARS (proposed method) | Complete |
 | Soft-Prior GES (proposed method) | Complete |
 | Experiment runner + sweep builders | Complete |
-| Full test suite (102 tests) | Complete |
+| Alternative penalty shapes (exp, 1_minus_exp, log1p, l1) | Complete |
+| Multiplicative penalty mode | Complete |
+| Asymmetric present/absent penalty scaling | Complete |
+| Adaptive prior_scale and lambda1 | Complete |
+| Auto w_threshold by mechanism | Complete |
+| 2-cycle resolution (orient_from_weights) | Complete |
+| Full test suite (139 tests) | Complete |
 | `run_experiments.py` sweep script | Complete |
-| Experimental evaluation / results analysis | In progress |
-
+| `run_scaled_experiments.py` (scale, noise, sample, threshold sweeps) | Complete |
+| `run_directional_prior_sweep.py` / `run_directional_prior_sweep2.py` | Complete |
+| `run_penalty_shape_sweep.py` / `run_multiplicative_sweep.py` | Complete |
+| NOTEARS top-k edge ranking (`top_k_edges`) | Complete |
+| Ensemble consensus (`src/utils/ensemble.py`) | Complete |
+| GES crash fix (causal-learn NumPy 2.x compat) | Complete |
+| Bootstrap stability experiment (Sachs, 100 resamples) | Complete |
+| NOTEARS sign orientation experiment | Complete |
+| BIC-driven top-k selection experiment | Complete |
+| Experimental evaluation / results analysis | Complete |

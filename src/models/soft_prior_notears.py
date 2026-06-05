@@ -268,6 +268,7 @@ def run_soft_prior_notears(
 	present_penalty_shape: PresentPenaltyShape = "exp",
 	prior_penalty_mode: PriorPenaltyMode = "additive",
 	orient_from_weights: bool = False,
+	top_k_edges: int | None = None,
 	max_iter: int = 100,
 	h_tol: float = 1e-8,
 	rho_max: float = 1e16,
@@ -309,6 +310,9 @@ def run_soft_prior_notears(
 	orient_from_weights:
 		If ``True``, resolve 2-cycles by keeping only the direction with the
 		larger absolute weight.  Default ``False``.
+	top_k_edges:
+		If set, keep the *k* edges with largest absolute weight regardless
+		of threshold.  Overrides ``w_threshold``.
 	max_iter:
 		Maximum augmented Lagrangian outer iterations.
 	h_tol:
@@ -317,6 +321,7 @@ def run_soft_prior_notears(
 		Maximum augmented Lagrangian penalty coefficient.
 	w_threshold:
 		Weights with |W[i,j]| below this value are zeroed after optimisation.
+		Ignored when ``top_k_edges`` is set.
 
 	Returns
 	-------
@@ -334,6 +339,8 @@ def run_soft_prior_notears(
 
 	X = dataset.data.to_numpy(dtype=float)
 
+	inner_threshold = 0.0 if top_k_edges is not None else w_threshold
+
 	W = _soft_prior_notears_linear(
 		X=X,
 		priors=priors,
@@ -346,10 +353,14 @@ def run_soft_prior_notears(
 		max_iter=max_iter,
 		h_tol=h_tol,
 		rho_max=rho_max,
-		w_threshold=w_threshold,
+		w_threshold=inner_threshold,
 	)
 
-	estimated_adj = _weights_to_adjacency(W, orient_from_weights)
+	estimated_adj = _weights_to_adjacency(
+		W, w_threshold=w_threshold,
+		orient_from_weights=orient_from_weights,
+		top_k_edges=top_k_edges,
+	)
 
 	return AlgorithmResult(
 		algorithm="SoftPriorNOTEARS",

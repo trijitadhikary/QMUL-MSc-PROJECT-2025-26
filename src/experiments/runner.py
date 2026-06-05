@@ -123,6 +123,9 @@ class ExperimentConfig:
 	notears_orient_from_weights:
 		If ``True``, resolve 2-cycles by keeping the direction with larger
 		absolute weight (NOTEARS methods only).
+	notears_top_k_edges:
+		If set, keep the *k* edges with largest absolute weight (NOTEARS
+		methods only).  Overrides ``notears_w_threshold``.
 	dag_seed:
 		Seed for DAG and data generation.
 	prior_seed:
@@ -153,6 +156,7 @@ class ExperimentConfig:
 	notears_prior_penalty_mode: str = "additive"
 	notears_auto_w_threshold: bool = True
 	notears_orient_from_weights: bool = False
+	notears_top_k_edges: int | None = None
 	dag_seed: int = 7
 	prior_seed: int = 0
 
@@ -192,6 +196,7 @@ class RunResult:
 	notears_auto_w_threshold: bool
 	notears_orient_from_weights: bool
 	graph_type: str
+	notears_top_k_edges: int | None
 	dag_seed: int
 	prior_seed: int
 	max_in_degree: int | None = None
@@ -270,6 +275,7 @@ def _run_single_internal(
 		notears_prior_penalty_mode=config.notears_prior_penalty_mode,
 		notears_auto_w_threshold=config.notears_auto_w_threshold,
 		notears_orient_from_weights=config.notears_orient_from_weights,
+		notears_top_k_edges=config.notears_top_k_edges,
 		dag_seed=config.dag_seed,
 		prior_seed=config.prior_seed,
 	)
@@ -356,6 +362,7 @@ def _run_single_internal(
 				lambda1=lambda1,
 				w_threshold=w_threshold,
 				orient_from_weights=config.notears_orient_from_weights,
+				top_k_edges=config.notears_top_k_edges,
 			)
 		elif config.algorithm == "SoftPriorGES":
 			result = run_soft_prior_ges(
@@ -375,6 +382,7 @@ def _run_single_internal(
 				prior_penalty_mode=config.notears_prior_penalty_mode,  # type: ignore[arg-type]
 				w_threshold=w_threshold,
 				orient_from_weights=config.notears_orient_from_weights,
+				top_k_edges=config.notears_top_k_edges,
 			)
 		else:
 			raise ValueError(f"Unknown algorithm: {config.algorithm!r}")
@@ -822,6 +830,6 @@ def build_density_sweep(
 					notears_present_penalty_shape=notears_present_penalty_shape,
 					notears_prior_penalty_mode=notears_prior_penalty_mode,
 					dag_seed=seed,
-					prior_seed=seed,
+					prior_seed=seed * 1000 + round(err * 100),
 				))
 	return configs
