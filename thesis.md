@@ -165,7 +165,7 @@ All experiments in this thesis use the fixed scheme.
 
 - **GES:** The GES algorithm from `causallearn`, using BIC as the scoring criterion. GES does not incorporate prior knowledge.
 
-- **NOTEARS:** Implemented from scratch following Zheng et al. (2018). The optimisation uses the augmented Lagrangian method with L1 regularisation (λ₁ = 0.1). The default w_threshold is 0.3, though we systematically vary this in dedicated experiments.
+- **NOTEARS:** Implemented from scratch following Zheng et al. (2018). The optimisation uses the augmented Lagrangian method with L1 regularisation (λ₁ = 0.1). The default w_threshold is 0.3, though we systematically vary this in dedicated experiments. To the best of our knowledge, no existing NOTEARS variant in the literature incorporates soft-prior knowledge through differentiable penalty terms, making SoftPriorNOTEARS a novel contribution.
 
 #### 3.4.2 SoftPriorGES (Proposed)
 
@@ -175,7 +175,7 @@ $$S_{\text{total}}(G) = \text{BIC}(G) + \text{prior\_scale} \cdot \sum_{(i,j) \i
 
 For a prior statement that edge (i, j) *exists*, the violation indicator is 1 if the edge is absent from G and 0 otherwise. For a statement that edge (i, j) is *absent*, the violation is 1 if the edge is present and 0 otherwise. The `prior_scale` parameter controls the global strength of the prior relative to the data.
 
-Algorithmically, SoftPriorGES modifies GES's scoring function to penalise graph candidates that conflict with prior knowledge. Since GES is a score-based hill-climber, penalised graphs receive lower scores and are less likely to be selected, even if they fit the data well. The key property is that the penalty is additive: a sufficiently good data fit can override an incorrect prior statement.
+Algorithmically, SoftPriorGES modifies GES's scoring function to penalise graph candidates that conflict with prior knowledge. Since the BIC score is minimised during search, adding a positive penalty for violated priors *decreases* the total score of graphs that contradict the prior — making edges that conflict with domain knowledge less likely to appear in the final graph. Because the penalty is additive rather than a hard constraint, a sufficiently good data fit can override an incorrect prior statement, which is critical for robustness to prior errors (Section 4.2).
 
 #### 3.4.3 SoftPriorNOTEARS (Proposed)
 
@@ -434,6 +434,8 @@ The exception is SoftPriorNOTEARS with directional priors on tanh, which achieve
 ### 5.4 Limitations
 
 **Graph size:** All algorithms degrade at 20 nodes. SoftPriorGES drops from 0.74 (10 nodes) to 0.58 (20 nodes). The combinatorial search space grows faster than the prior can compensate.
+
+**Degree distribution:** All experiments use a fixed edge probability (edge_prob = 0.3 for 5-node, 0.4 for larger graphs) which determines the average in-degree and out-degree of generated DAGs. The sensitivity of results to the underlying degree distribution — for example, whether the soft prior is more or less helpful in very sparse vs. denser graphs — has not been tested and is a direction for future work.
 
 **High noise collapse:** At SNR ≤ 0.5, even SoftPriorGES's adjacency F1 drops below 0.44 on linear and 0.31 on tanh. While this is better than baselines (GES at 0.16–0.29, NOTEARS at 0.0), it is far from reliable structure recovery.
 
