@@ -54,7 +54,6 @@ def main(argv: list[str] | None = None) -> None:
 		edge_prob=0.4,
 		prior_coverage=0.8,
 		prior_error_rate=0.1,
-		prior_scale=1.0,
 		seeds=[7, 42],
 	)
 

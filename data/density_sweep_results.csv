@@ -1,0 +1,1351 @@
+n_samples,n_nodes,edge_prob,mechanism,snr,algorithm,prior_mode,prior_coverage,prior_error_rate,prior_confidence_scheme,prior_scale,prior_scale_adaptive,prior_present_penalty_scale,prior_absent_penalty_scale,notears_lambda1,notears_lambda1_adaptive,notears_present_sharpness,notears_w_threshold,notears_present_penalty_shape,notears_prior_penalty_mode,notears_auto_w_threshold,notears_orient_from_weights,graph_type,dag_seed,prior_seed,max_in_degree,max_out_degree,shd,adjacency_precision,adjacency_recall,adjacency_f1,orientation_precision,orientation_recall,orientation_f1,n_true_edges,n_estimated_edges,success,error_message
+300,10,0.2,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,11,0.5555555555555556,0.625,0.5882352941176471,0.1111111111111111,0.125,0.11764705882352941,8,9,True,
+300,10,0.2,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.2,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,45,0.17777777777777778,1.0,0.3018867924528302,0.0898876404494382,1.0,0.16494845360824742,8,89,True,
+300,10,0.2,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,10,0.5384615384615384,0.875,0.6666666666666667,0.3076923076923077,0.5,0.380952380952381,8,13,True,
+300,10,0.2,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,45,0.17777777777777778,1.0,0.3018867924528302,0.0898876404494382,1.0,0.16494845360824742,8,89,True,
+300,10,0.3,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,13,0.5833333333333334,0.7,0.6363636363636365,0.16666666666666666,0.2,0.1818181818181818,10,12,True,
+300,10,0.3,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.3,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,45,0.2222222222222222,1.0,0.3636363636363636,0.11494252873563218,1.0,0.20618556701030927,10,87,True,
+300,10,0.3,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,12,0.5625,0.9,0.6923076923076923,0.3125,0.5,0.38461538461538464,10,16,True,
+300,10,0.3,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,45,0.2222222222222222,1.0,0.3636363636363636,0.11363636363636363,1.0,0.20408163265306123,10,88,True,
+300,10,0.4,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,15,0.5555555555555556,0.35714285714285715,0.43478260869565216,0.3333333333333333,0.21428571428571427,0.2608695652173913,14,9,True,
+300,10,0.4,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.4,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,45,0.3111111111111111,1.0,0.4745762711864407,0.15730337078651685,1.0,0.27184466019417475,14,89,True,
+300,10,0.4,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,13,0.631578947368421,0.8571428571428571,0.7272727272727273,0.42105263157894735,0.5714285714285714,0.48484848484848486,14,19,True,
+300,10,0.4,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,45,0.3111111111111111,1.0,0.4745762711864407,0.15730337078651685,1.0,0.27184466019417475,14,89,True,
+300,10,0.5,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,22,0.42857142857142855,0.15,0.2222222222222222,0.2857142857142857,0.1,0.14814814814814817,20,7,True,
+300,10,0.5,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.5,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,45,0.4444444444444444,1.0,0.6153846153846153,0.2222222222222222,1.0,0.3636363636363636,20,90,True,
+300,10,0.5,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,25,0.5,0.6,0.5454545454545454,0.2916666666666667,0.35,0.31818181818181823,20,24,True,
+300,10,0.5,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,45,0.4444444444444444,1.0,0.6153846153846153,0.2222222222222222,1.0,0.3636363636363636,20,90,True,
+300,10,0.6,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,23,0.6190476190476191,0.5416666666666666,0.5777777777777778,0.42857142857142855,0.375,0.39999999999999997,24,21,True,
+300,10,0.6,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.6,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,45,0.5333333333333333,1.0,0.6956521739130436,0.26666666666666666,1.0,0.4210526315789474,24,90,True,
+300,10,0.6,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,21,0.6333333333333333,0.7916666666666666,0.7037037037037038,0.4666666666666667,0.5833333333333334,0.5185185185185186,24,30,True,
+300,10,0.6,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,0,0,,,45,0.5333333333333333,1.0,0.6956521739130436,0.26666666666666666,1.0,0.4210526315789474,24,90,True,
+300,10,0.2,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,9,0.8,0.7272727272727273,0.761904761904762,0.4,0.36363636363636365,0.380952380952381,11,10,True,
+300,10,0.2,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.2,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,45,0.24444444444444444,1.0,0.39285714285714285,0.12941176470588237,1.0,0.22916666666666669,11,85,True,
+300,10,0.2,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,10,0.7692307692307693,0.9090909090909091,0.8333333333333333,0.3076923076923077,0.36363636363636365,0.33333333333333337,11,13,True,
+300,10,0.2,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,45,0.24444444444444444,1.0,0.39285714285714285,0.13095238095238096,1.0,0.23157894736842108,11,84,True,
+300,10,0.3,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,13,0.8333333333333334,0.5555555555555556,0.6666666666666667,0.5833333333333334,0.3888888888888889,0.4666666666666666,18,12,True,
+300,10,0.3,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.3,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,45,0.4,1.0,0.5714285714285715,0.2,1.0,0.33333333333333337,18,90,True,
+300,10,0.3,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,25,0.6153846153846154,0.8888888888888888,0.7272727272727274,0.11538461538461539,0.16666666666666666,0.13636363636363638,18,26,True,
+300,10,0.3,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,45,0.4,1.0,0.5714285714285715,0.2,1.0,0.33333333333333337,18,90,True,
+300,10,0.4,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,17,0.7777777777777778,0.35,0.48275862068965514,0.5555555555555556,0.25,0.3448275862068966,20,9,True,
+300,10,0.4,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.4,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,45,0.4444444444444444,1.0,0.6153846153846153,0.2247191011235955,1.0,0.36697247706422015,20,89,True,
+300,10,0.4,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,23,0.6296296296296297,0.85,0.723404255319149,0.25925925925925924,0.35,0.29787234042553196,20,27,True,
+300,10,0.4,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,45,0.4444444444444444,1.0,0.6153846153846153,0.2247191011235955,1.0,0.36697247706422015,20,89,True,
+300,10,0.5,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,22,0.7333333333333333,0.4782608695652174,0.5789473684210527,0.3333333333333333,0.21739130434782608,0.26315789473684204,23,15,True,
+300,10,0.5,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.5,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,45,0.5111111111111111,1.0,0.676470588235294,0.25842696629213485,1.0,0.41071428571428575,23,89,True,
+300,10,0.5,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,27,0.7037037037037037,0.8260869565217391,0.76,0.14814814814814814,0.17391304347826086,0.15999999999999998,23,27,True,
+300,10,0.5,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,45,0.5111111111111111,1.0,0.676470588235294,0.25555555555555554,1.0,0.4070796460176991,23,90,True,
+300,10,0.6,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,24,0.7333333333333333,0.4230769230769231,0.5365853658536585,0.4,0.23076923076923078,0.29268292682926833,26,15,True,
+300,10,0.6,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.6,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,45,0.5777777777777777,1.0,0.732394366197183,0.28888888888888886,1.0,0.4482758620689655,26,90,True,
+300,10,0.6,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,31,0.6071428571428571,0.6538461538461539,0.6296296296296297,0.21428571428571427,0.23076923076923078,0.22222222222222224,26,28,True,
+300,10,0.6,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,1,1,,,45,0.5777777777777777,1.0,0.732394366197183,0.28888888888888886,1.0,0.4482758620689655,26,90,True,
+300,10,0.2,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,10,0.5555555555555556,0.5,0.5263157894736842,0.4444444444444444,0.4,0.4210526315789474,10,9,True,
+300,10,0.2,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.2,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,33,0.30303030303030304,1.0,0.4651162790697675,0.15151515151515152,1.0,0.2631578947368421,10,66,True,
+300,10,0.2,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,13,0.7142857142857143,1.0,0.8333333333333333,0.07142857142857142,0.1,0.08333333333333333,10,14,True,
+300,10,0.2,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,33,0.30303030303030304,1.0,0.4651162790697675,0.15151515151515152,1.0,0.2631578947368421,10,66,True,
+300,10,0.3,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,13,0.6,0.46153846153846156,0.5217391304347826,0.4,0.3076923076923077,0.34782608695652173,13,10,True,
+300,10,0.3,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.3,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,44,0.29545454545454547,1.0,0.456140350877193,0.15476190476190477,1.0,0.2680412371134021,13,84,True,
+300,10,0.3,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,19,0.5,0.6153846153846154,0.5517241379310345,0.125,0.15384615384615385,0.13793103448275862,13,16,True,
+300,10,0.3,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,43,0.3023255813953488,1.0,0.46428571428571425,0.16049382716049382,1.0,0.276595744680851,13,81,True,
+300,10,0.4,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,16,0.8,0.4444444444444444,0.5714285714285714,0.4,0.2222222222222222,0.2857142857142857,18,10,True,
+300,10,0.4,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.4,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,45,0.4,1.0,0.5714285714285715,0.20689655172413793,1.0,0.34285714285714286,18,87,True,
+300,10,0.4,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,19,0.7058823529411765,0.6666666666666666,0.6857142857142857,0.23529411764705882,0.2222222222222222,0.22857142857142856,18,17,True,
+300,10,0.4,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,43,0.4186046511627907,1.0,0.5901639344262295,0.20481927710843373,0.9444444444444444,0.3366336633663366,18,83,True,
+300,10,0.5,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,21,0.0,0.0,0.0,0.0,0.0,0.0,21,0,True,
+300,10,0.5,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.5,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,45,0.4666666666666667,1.0,0.6363636363636364,0.23333333333333334,1.0,0.37837837837837834,21,90,True,
+300,10,0.5,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,25,0.7142857142857143,0.7142857142857143,0.7142857142857143,0.09523809523809523,0.09523809523809523,0.09523809523809523,21,21,True,
+300,10,0.5,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,45,0.4666666666666667,1.0,0.6363636363636364,0.23333333333333334,1.0,0.37837837837837834,21,90,True,
+300,10,0.6,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,27,0.8571428571428571,0.2222222222222222,0.35294117647058826,0.14285714285714285,0.037037037037037035,0.058823529411764705,27,7,True,
+300,10,0.6,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.6,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,45,0.6,1.0,0.7499999999999999,0.3,1.0,0.4615384615384615,27,90,True,
+300,10,0.6,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,24,0.72,0.6666666666666666,0.6923076923076923,0.4,0.37037037037037035,0.3846153846153846,27,25,True,
+300,10,0.6,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,2,2,,,45,0.6,1.0,0.7499999999999999,0.3,1.0,0.4615384615384615,27,90,True,
+300,10,0.2,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,6,0.75,0.375,0.5,0.75,0.375,0.5,8,4,True,
+300,10,0.2,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.2,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,34,0.23529411764705882,1.0,0.38095238095238093,0.12307692307692308,1.0,0.21917808219178084,8,65,True,
+300,10,0.2,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,14,0.5384615384615384,0.875,0.6666666666666667,0.0,0.0,0.0,8,13,True,
+300,10,0.2,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,35,0.22857142857142856,1.0,0.3720930232558139,0.12307692307692308,1.0,0.21917808219178084,8,65,True,
+300,10,0.3,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,12,0.7777777777777778,0.5833333333333334,0.6666666666666666,0.2222222222222222,0.16666666666666666,0.1904761904761905,12,9,True,
+300,10,0.3,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.3,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,44,0.2727272727272727,1.0,0.42857142857142855,0.13793103448275862,1.0,0.2424242424242424,12,87,True,
+300,10,0.3,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,20,0.5,0.9166666666666666,0.6470588235294118,0.13636363636363635,0.25,0.1764705882352941,12,22,True,
+300,10,0.3,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,44,0.2727272727272727,1.0,0.42857142857142855,0.13793103448275862,1.0,0.2424242424242424,12,87,True,
+300,10,0.4,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,16,0.0,0.0,0.0,0.0,0.0,0.0,16,0,True,
+300,10,0.4,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.4,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,45,0.35555555555555557,1.0,0.5245901639344263,0.17777777777777778,1.0,0.3018867924528302,16,90,True,
+300,10,0.4,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,27,0.43478260869565216,0.625,0.5128205128205128,0.08695652173913043,0.125,0.10256410256410256,16,23,True,
+300,10,0.4,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,45,0.35555555555555557,1.0,0.5245901639344263,0.17777777777777778,1.0,0.3018867924528302,16,90,True,
+300,10,0.5,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,19,0.0,0.0,0.0,0.0,0.0,0.0,19,0,True,
+300,10,0.5,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.5,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,45,0.4222222222222222,1.0,0.59375,0.2111111111111111,1.0,0.3486238532110092,19,90,True,
+300,10,0.5,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,27,0.56,0.7368421052631579,0.6363636363636364,0.12,0.15789473684210525,0.13636363636363635,19,25,True,
+300,10,0.5,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,45,0.4222222222222222,1.0,0.59375,0.2111111111111111,1.0,0.3486238532110092,19,90,True,
+300,10,0.6,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,21,0.6923076923076923,0.375,0.48648648648648646,0.5384615384615384,0.2916666666666667,0.3783783783783784,24,13,True,
+300,10,0.6,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.6,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,45,0.5333333333333333,1.0,0.6956521739130436,0.26666666666666666,1.0,0.4210526315789474,24,90,True,
+300,10,0.6,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,26,0.5833333333333334,0.5833333333333334,0.5833333333333334,0.3333333333333333,0.3333333333333333,0.3333333333333333,24,24,True,
+300,10,0.6,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,3,3,,,45,0.5333333333333333,1.0,0.6956521739130436,0.26666666666666666,1.0,0.4210526315789474,24,90,True,
+300,10,0.2,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,7,0.5555555555555556,0.7142857142857143,0.6250000000000001,0.4444444444444444,0.5714285714285714,0.5,7,9,True,
+300,10,0.2,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.2,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,41,0.17073170731707318,1.0,0.2916666666666667,0.09722222222222222,1.0,0.17721518987341772,7,72,True,
+300,10,0.2,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,11,0.5,1.0,0.6666666666666666,0.21428571428571427,0.42857142857142855,0.2857142857142857,7,14,True,
+300,10,0.2,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,37,0.1891891891891892,1.0,0.3181818181818182,0.10294117647058823,1.0,0.18666666666666665,7,68,True,
+300,10,0.3,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,7,0.6363636363636364,0.7777777777777778,0.7000000000000001,0.5454545454545454,0.6666666666666666,0.6,9,11,True,
+300,10,0.3,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.3,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,40,0.225,1.0,0.36734693877551017,0.12,1.0,0.21428571428571425,9,75,True,
+300,10,0.3,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,15,0.5625,1.0,0.72,0.0625,0.1111111111111111,0.08,9,16,True,
+300,10,0.3,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,41,0.21951219512195122,1.0,0.36,0.11538461538461539,1.0,0.20689655172413793,9,78,True,
+300,10,0.4,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,9,0.75,0.6428571428571429,0.6923076923076924,0.6666666666666666,0.5714285714285714,0.6153846153846153,14,12,True,
+300,10,0.4,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.4,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,43,0.32558139534883723,1.0,0.49122807017543857,0.16470588235294117,1.0,0.2828282828282828,14,85,True,
+300,10,0.4,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,18,0.5555555555555556,0.7142857142857143,0.6250000000000001,0.2222222222222222,0.2857142857142857,0.25,14,18,True,
+300,10,0.4,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,43,0.32558139534883723,1.0,0.49122807017543857,0.1686746987951807,1.0,0.288659793814433,14,83,True,
+300,10,0.5,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,18,0.7857142857142857,0.5789473684210527,0.6666666666666667,0.2857142857142857,0.21052631578947367,0.24242424242424243,19,14,True,
+300,10,0.5,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.5,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,45,0.4222222222222222,1.0,0.59375,0.2111111111111111,1.0,0.3486238532110092,19,90,True,
+300,10,0.5,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,20,0.6818181818181818,0.7894736842105263,0.7317073170731707,0.2727272727272727,0.3157894736842105,0.2926829268292683,19,22,True,
+300,10,0.5,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,45,0.4222222222222222,1.0,0.59375,0.2111111111111111,1.0,0.3486238532110092,19,90,True,
+300,10,0.6,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,18,1.0,0.6,0.7499999999999999,0.4666666666666667,0.28,0.35000000000000003,25,15,True,
+300,10,0.6,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.6,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,45,0.5555555555555556,1.0,0.7142857142857143,0.2777777777777778,1.0,0.4347826086956522,25,90,True,
+300,10,0.6,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,21,0.7727272727272727,0.68,0.7234042553191491,0.4090909090909091,0.36,0.3829787234042554,25,22,True,
+300,10,0.6,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,4,4,,,45,0.5555555555555556,1.0,0.7142857142857143,0.2777777777777778,1.0,0.4347826086956522,25,90,True,
+300,10,0.2,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,5,0.6,0.6,0.6,0.4,0.4,0.4000000000000001,5,5,True,
+300,10,0.2,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.2,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,38,0.13157894736842105,1.0,0.23255813953488372,0.078125,1.0,0.14492753623188406,5,64,True,
+300,10,0.2,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,5,0.7142857142857143,1.0,0.8333333333333333,0.2857142857142857,0.4,0.3333333333333333,5,7,True,
+300,10,0.2,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,30,0.16666666666666666,1.0,0.2857142857142857,0.1,1.0,0.18181818181818182,5,50,True,
+300,10,0.3,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,6,0.6666666666666666,0.5,0.5714285714285715,0.6666666666666666,0.5,0.5714285714285715,8,6,True,
+300,10,0.3,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.3,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,28,0.2857142857142857,1.0,0.4444444444444445,0.1568627450980392,1.0,0.2711864406779661,8,51,True,
+300,10,0.3,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,10,0.7,0.875,0.7777777777777777,0.1,0.125,0.11111111111111112,8,10,True,
+300,10,0.3,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,27,0.2962962962962963,1.0,0.45714285714285713,0.1568627450980392,1.0,0.2711864406779661,8,51,True,
+300,10,0.4,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,15,0.6,0.2,0.3,0.4,0.13333333333333333,0.2,15,5,True,
+300,10,0.4,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.4,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,45,0.3333333333333333,1.0,0.5,0.16666666666666666,1.0,0.2857142857142857,15,90,True,
+300,10,0.4,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,19,0.5,0.6666666666666666,0.5714285714285715,0.3,0.4,0.34285714285714286,15,20,True,
+300,10,0.4,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,45,0.3333333333333333,1.0,0.5,0.16666666666666666,1.0,0.2857142857142857,15,90,True,
+300,10,0.5,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,19,0.75,0.42857142857142855,0.5454545454545454,0.4166666666666667,0.23809523809523808,0.30303030303030304,21,12,True,
+300,10,0.5,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.5,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,45,0.4666666666666667,1.0,0.6363636363636364,0.23595505617977527,1.0,0.38181818181818183,21,89,True,
+300,10,0.5,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,21,0.6296296296296297,0.8095238095238095,0.7083333333333334,0.37037037037037035,0.47619047619047616,0.4166666666666667,21,27,True,
+300,10,0.5,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,45,0.4666666666666667,1.0,0.6363636363636364,0.23595505617977527,1.0,0.38181818181818183,21,89,True,
+300,10,0.6,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,24,0.7777777777777778,0.2916666666666667,0.42424242424242425,0.2222222222222222,0.08333333333333333,0.12121212121212122,24,9,True,
+300,10,0.6,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.6,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,45,0.5333333333333333,1.0,0.6956521739130436,0.26666666666666666,1.0,0.4210526315789474,24,90,True,
+300,10,0.6,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,23,0.68,0.7083333333333334,0.6938775510204083,0.36,0.375,0.3673469387755102,24,25,True,
+300,10,0.6,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,5,5,,,45,0.5333333333333333,1.0,0.6956521739130436,0.26666666666666666,1.0,0.4210526315789474,24,90,True,
+300,10,0.2,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,9,0.5,0.1111111111111111,0.1818181818181818,0.5,0.1111111111111111,0.1818181818181818,9,2,True,
+300,10,0.2,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.2,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,36,0.25,1.0,0.4,0.1323529411764706,1.0,0.23376623376623376,9,68,True,
+300,10,0.2,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,11,0.5714285714285714,0.8888888888888888,0.6956521739130435,0.2857142857142857,0.4444444444444444,0.34782608695652173,9,14,True,
+300,10,0.2,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,36,0.25,1.0,0.4,0.13043478260869565,1.0,0.23076923076923078,9,69,True,
+300,10,0.3,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,11,1.0,0.18181818181818182,0.3076923076923077,0.0,0.0,0.0,11,2,True,
+300,10,0.3,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.3,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,43,0.2558139534883721,1.0,0.40740740740740744,0.13253012048192772,1.0,0.23404255319148937,11,83,True,
+300,10,0.3,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,15,0.5294117647058824,0.8181818181818182,0.6428571428571428,0.23529411764705882,0.36363636363636365,0.2857142857142857,11,17,True,
+300,10,0.3,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,43,0.2558139534883721,1.0,0.40740740740740744,0.12195121951219512,0.9090909090909091,0.21505376344086022,11,82,True,
+300,10,0.4,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,15,0.4,0.14285714285714285,0.21052631578947364,0.4,0.14285714285714285,0.21052631578947364,14,5,True,
+300,10,0.4,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.4,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,45,0.3111111111111111,1.0,0.4745762711864407,0.15555555555555556,1.0,0.2692307692307693,14,90,True,
+300,10,0.4,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,21,0.5,0.8571428571428571,0.631578947368421,0.20833333333333334,0.35714285714285715,0.2631578947368421,14,24,True,
+300,10,0.4,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,45,0.3111111111111111,1.0,0.4745762711864407,0.15555555555555556,1.0,0.2692307692307693,14,90,True,
+300,10,0.5,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,19,0.4166666666666667,0.29411764705882354,0.3448275862068966,0.4166666666666667,0.29411764705882354,0.3448275862068966,17,12,True,
+300,10,0.5,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.5,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,45,0.37777777777777777,1.0,0.5483870967741935,0.18888888888888888,1.0,0.3177570093457944,17,90,True,
+300,10,0.5,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,26,0.5,0.8235294117647058,0.6222222222222222,0.17857142857142858,0.29411764705882354,0.22222222222222224,17,28,True,
+300,10,0.5,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,45,0.37777777777777777,1.0,0.5483870967741935,0.18888888888888888,1.0,0.3177570093457944,17,90,True,
+300,10,0.6,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,26,0.5714285714285714,0.36363636363636365,0.4444444444444444,0.14285714285714285,0.09090909090909091,0.1111111111111111,22,14,True,
+300,10,0.6,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.6,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,45,0.4888888888888889,1.0,0.6567164179104478,0.24444444444444444,1.0,0.39285714285714285,22,90,True,
+300,10,0.6,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,27,0.5625,0.8181818181818182,0.6666666666666666,0.28125,0.4090909090909091,0.3333333333333333,22,32,True,
+300,10,0.6,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,6,6,,,45,0.4888888888888889,1.0,0.6567164179104478,0.24444444444444444,1.0,0.39285714285714285,22,90,True,
+300,10,0.2,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,13,0.5,0.3,0.37499999999999994,0.0,0.0,0.0,10,6,True,
+300,10,0.2,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.2,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,44,0.22727272727272727,1.0,0.37037037037037035,0.12345679012345678,1.0,0.21978021978021975,10,81,True,
+300,10,0.2,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,14,0.5625,0.9,0.6923076923076923,0.1875,0.3,0.23076923076923075,10,16,True,
+300,10,0.2,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,45,0.2222222222222222,1.0,0.3636363636363636,0.11904761904761904,1.0,0.21276595744680848,10,84,True,
+300,10,0.3,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,14,0.0,0.0,0.0,0.0,0.0,0.0,14,0,True,
+300,10,0.3,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.3,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,45,0.3111111111111111,1.0,0.4745762711864407,0.15555555555555556,1.0,0.2692307692307693,14,90,True,
+300,10,0.3,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,19,0.5909090909090909,0.9285714285714286,0.7222222222222223,0.18181818181818182,0.2857142857142857,0.2222222222222222,14,22,True,
+300,10,0.3,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,45,0.3111111111111111,1.0,0.4745762711864407,0.15555555555555556,1.0,0.2692307692307693,14,90,True,
+300,10,0.4,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,25,0.6153846153846154,0.36363636363636365,0.4571428571428572,0.15384615384615385,0.09090909090909091,0.1142857142857143,22,13,True,
+300,10,0.4,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.4,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,45,0.4888888888888889,1.0,0.6567164179104478,0.24444444444444444,1.0,0.39285714285714285,22,90,True,
+300,10,0.4,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,25,0.6,0.6818181818181818,0.6382978723404256,0.28,0.3181818181818182,0.29787234042553196,22,25,True,
+300,10,0.4,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,45,0.4888888888888889,1.0,0.6567164179104478,0.24444444444444444,1.0,0.39285714285714285,22,90,True,
+300,10,0.5,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,24,0.8461538461538461,0.44,0.5789473684210525,0.23076923076923078,0.12,0.15789473684210525,25,13,True,
+300,10,0.5,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.5,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,45,0.5555555555555556,1.0,0.7142857142857143,0.2777777777777778,1.0,0.4347826086956522,25,90,True,
+300,10,0.5,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,25,0.6206896551724138,0.72,0.6666666666666666,0.3793103448275862,0.44,0.4074074074074074,25,29,True,
+300,10,0.5,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,45,0.5555555555555556,1.0,0.7142857142857143,0.2777777777777778,1.0,0.4347826086956522,25,90,True,
+300,10,0.6,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,25,0.7777777777777778,0.4666666666666667,0.5833333333333334,0.5,0.3,0.37499999999999994,30,18,True,
+300,10,0.6,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.6,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,45,0.6666666666666666,1.0,0.8,0.3333333333333333,1.0,0.5,30,90,True,
+300,10,0.6,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,23,0.8,0.6666666666666666,0.7272727272727272,0.48,0.4,0.4363636363636364,30,25,True,
+300,10,0.6,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,7,7,,,45,0.6666666666666666,1.0,0.8,0.3333333333333333,1.0,0.5,30,90,True,
+300,10,0.2,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,5,1.0,0.2857142857142857,0.4444444444444445,1.0,0.2857142857142857,0.4444444444444445,7,2,True,
+300,10,0.2,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.2,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,45,0.15555555555555556,1.0,0.2692307692307693,0.08045977011494253,1.0,0.14893617021276595,7,87,True,
+300,10,0.2,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,10,0.6363636363636364,1.0,0.7777777777777778,0.09090909090909091,0.14285714285714285,0.1111111111111111,7,11,True,
+300,10,0.2,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,45,0.15555555555555556,1.0,0.2692307692307693,0.08139534883720931,1.0,0.15053763440860218,7,86,True,
+300,10,0.3,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,18,0.6363636363636364,0.4666666666666667,0.5384615384615385,0.09090909090909091,0.06666666666666667,0.07692307692307691,15,11,True,
+300,10,0.3,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.3,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,45,0.3333333333333333,1.0,0.5,0.16666666666666666,1.0,0.2857142857142857,15,90,True,
+300,10,0.3,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,24,0.5652173913043478,0.8666666666666667,0.6842105263157895,0.043478260869565216,0.06666666666666667,0.052631578947368425,15,23,True,
+300,10,0.3,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,45,0.3333333333333333,1.0,0.5,0.16666666666666666,1.0,0.2857142857142857,15,90,True,
+300,10,0.4,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,18,0.6428571428571429,0.47368421052631576,0.5454545454545454,0.42857142857142855,0.3157894736842105,0.36363636363636365,19,14,True,
+300,10,0.4,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.4,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,45,0.4222222222222222,1.0,0.59375,0.2111111111111111,1.0,0.3486238532110092,19,90,True,
+300,10,0.4,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,19,0.6086956521739131,0.7368421052631579,0.6666666666666666,0.391304347826087,0.47368421052631576,0.42857142857142855,19,23,True,
+300,10,0.4,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,45,0.4222222222222222,1.0,0.59375,0.2111111111111111,1.0,0.3486238532110092,19,90,True,
+300,10,0.5,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,25,0.75,0.48,0.5853658536585366,0.25,0.16,0.19512195121951217,25,16,True,
+300,10,0.5,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.5,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,45,0.5555555555555556,1.0,0.7142857142857143,0.2777777777777778,1.0,0.4347826086956522,25,90,True,
+300,10,0.5,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,28,0.625,0.6,0.6122448979591836,0.25,0.24,0.24489795918367346,25,24,True,
+300,10,0.5,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,45,0.5555555555555556,1.0,0.7142857142857143,0.2777777777777778,1.0,0.4347826086956522,25,90,True,
+300,10,0.6,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,26,0.7142857142857143,0.35714285714285715,0.4761904761904762,0.42857142857142855,0.21428571428571427,0.2857142857142857,28,14,True,
+300,10,0.6,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.6,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,45,0.6222222222222222,1.0,0.7671232876712328,0.3111111111111111,1.0,0.4745762711864407,28,90,True,
+300,10,0.6,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,26,0.68,0.6071428571428571,0.6415094339622641,0.4,0.35714285714285715,0.3773584905660378,28,25,True,
+300,10,0.6,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,8,8,,,45,0.6222222222222222,1.0,0.7671232876712328,0.3111111111111111,1.0,0.4745762711864407,28,90,True,
+300,10,0.2,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,4,0.5,0.25,0.3333333333333333,0.5,0.25,0.3333333333333333,4,2,True,
+300,10,0.2,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.2,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,36,0.1111111111111111,1.0,0.19999999999999998,0.0625,1.0,0.11764705882352941,4,64,True,
+300,10,0.2,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,2,0.6666666666666666,1.0,0.8,0.6666666666666666,1.0,0.8,4,6,True,
+300,10,0.2,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,38,0.10526315789473684,1.0,0.1904761904761905,0.058823529411764705,1.0,0.1111111111111111,4,68,True,
+300,10,0.3,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,6,0.6,0.5,0.5454545454545454,0.4,0.3333333333333333,0.3636363636363636,6,5,True,
+300,10,0.3,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.3,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,39,0.15384615384615385,1.0,0.2666666666666667,0.08571428571428572,1.0,0.15789473684210528,6,70,True,
+300,10,0.3,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,8,0.6,1.0,0.7499999999999999,0.2,0.3333333333333333,0.25,6,10,True,
+300,10,0.3,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,39,0.15384615384615385,1.0,0.2666666666666667,0.08333333333333333,1.0,0.15384615384615385,6,72,True,
+300,10,0.4,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,12,0.0,0.0,0.0,0.0,0.0,0.0,12,0,True,
+300,10,0.4,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.4,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,44,0.2727272727272727,1.0,0.42857142857142855,0.13793103448275862,1.0,0.2424242424242424,12,87,True,
+300,10,0.4,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,16,0.5625,0.75,0.6428571428571429,0.1875,0.25,0.21428571428571427,12,16,True,
+300,10,0.4,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,44,0.2727272727272727,1.0,0.42857142857142855,0.12643678160919541,0.9166666666666666,0.22222222222222224,12,87,True,
+300,10,0.5,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,13,0.7647058823529411,0.7647058823529411,0.7647058823529412,0.47058823529411764,0.47058823529411764,0.47058823529411764,17,17,True,
+300,10,0.5,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.5,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,45,0.37777777777777777,1.0,0.5483870967741935,0.18888888888888888,1.0,0.3177570093457944,17,90,True,
+300,10,0.5,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,17,0.5909090909090909,0.7647058823529411,0.6666666666666667,0.4090909090909091,0.5294117647058824,0.46153846153846156,17,22,True,
+300,10,0.5,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,45,0.37777777777777777,1.0,0.5483870967741935,0.18888888888888888,1.0,0.3177570093457944,17,90,True,
+300,10,0.6,linear,2.0,PC,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,19,0.7142857142857143,0.47619047619047616,0.5714285714285714,0.42857142857142855,0.2857142857142857,0.34285714285714286,21,14,True,
+300,10,0.6,linear,2.0,GES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,False,"Traceback (most recent call last):
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\experiments\runner.py"", line 352, in _run_single_internal
+    result = run_ges(dataset)
+             ^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\TrijitCausalDiscovery\src\models\ges.py"", line 43, in run_ges
+    record = ges(data_matrix, score_func=score_func)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\search\ScoreBased\GES.py"", line 267, in ges
+    insert_changed_score_fast(
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 478, in insert_changed_score_fast
+    score1 = feval([score_func, Data, j, list(tmp3_key), parameters])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\utils\GESUtils.py"", line 11, in feval
+    return parameters[0].score(parameters[2], parameters[3])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunctionClass.py"", line 52, in score
+    self.score_cache[i][hash_key] = self.local_score_fun((self.cov, self.n), i, PAi, self.parameters)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File ""C:\Users\Trijit Adhikary\AppData\Roaming\Python\Python311\site-packages\causallearn\score\LocalScoreFunction.py"", line 140, in local_score_BIC_from_cov
+    sigma = float(cov[i, i] - yX @ XX_inv @ yX.T)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: only 0-dimensional arrays can be converted to Python scalars
+"
+300,10,0.6,linear,2.0,NOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,45,0.4666666666666667,1.0,0.6363636363636364,0.23333333333333334,1.0,0.37837837837837834,21,90,True,
+300,10,0.6,linear,2.0,SoftPriorGES,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,17,0.7272727272727273,0.7619047619047619,0.7441860465116279,0.45454545454545453,0.47619047619047616,0.46511627906976744,21,22,True,
+300,10,0.6,linear,2.0,SoftPriorNOTEARS,adjacency,0.8,0.1,fixed,1.0,True,1.0,1.0,0.1,False,2.0,0.3,exp,additive,True,False,erdos_renyi,9,9,,,45,0.4666666666666667,1.0,0.6363636363636364,0.23333333333333334,1.0,0.37837837837837834,21,90,True,
