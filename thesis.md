@@ -175,7 +175,7 @@ $$S_{\text{total}}(G) = \text{BIC}(G) + \text{prior\_scale} \cdot \sum_{(i,j) \i
 
 For a prior statement that edge (i, j) *exists*, the violation indicator is 1 if the edge is absent from G and 0 otherwise. For a statement that edge (i, j) is *absent*, the violation is 1 if the edge is present and 0 otherwise. The `prior_scale` parameter controls the global strength of the prior relative to the data.
 
-Algorithmically, SoftPriorGES modifies GES's scoring function to penalise graph candidates that conflict with prior knowledge. Since the BIC score is minimised during search, adding a positive penalty for violated priors *decreases* the total score of graphs that contradict the prior — making edges that conflict with domain knowledge less likely to appear in the final graph. Because the penalty is additive rather than a hard constraint, a sufficiently good data fit can override an incorrect prior statement, which is critical for robustness to prior errors (Section 4.2).
+Algorithmically, SoftPriorGES modifies GES's scoring function to penalise graph candidates that conflict with prior knowledge. Since the BIC score is minimised during search, adding a positive penalty for violated priors *increases* the total score of graphs that contradict the prior — making edges that conflict with domain knowledge less likely to appear in the final graph. Because the penalty is additive rather than a hard constraint, a sufficiently good data fit can override an incorrect prior statement, which is critical for robustness to prior errors (Section 4.2).
 
 #### 3.4.3 SoftPriorNOTEARS (Proposed)
 
