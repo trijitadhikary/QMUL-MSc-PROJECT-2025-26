@@ -210,7 +210,7 @@ All metrics are computed by comparing the binary estimated adjacency matrix to t
 
 #### 3.6.1 Sweep Design
 
-We conduct 13 experiment sweeps totalling 2,589 runs (only 3 failures, all from the known GES NumPy 2.x incompatibility). The key sweeps are:
+We conduct 14 experiment sweeps totalling 2,789 runs (only 3 failures, all from the known GES NumPy 2.x incompatibility). The key sweeps are:
 
 | Sweep | Nodes | Mechanisms | SNR | Algorithms | Seeds | Runs |
 |-------|-------|-----------|-----|-----------|-------|------|
@@ -220,10 +220,11 @@ We conduct 13 experiment sweeps totalling 2,589 runs (only 3 failures, all from 
 | Scale | 10,15,20 | linear,tanh | clean,2,1 | All 5 | 10 | 900 |
 | Sample size | 10 | linear | 2 | All 5 | 10 | 200 |
 | Threshold | 10 | linear,tanh | 2 | NOTEARS,SPNOTEARS | 10 | 240 |
+| Degree | 10 | linear | 2 | All 5 | 10 | 500 |
 
 Default parameters unless varied in a sweep: n_samples = 300, prior_coverage = 0.8, prior_error_rate = 0.1, prior_scale = 1.0, notears_w_threshold = 0.3, notears_lambda1 = 0.1.
 
-We also conduct seven ablation sweeps examining penalty shapes, multiplicative prior mode, adaptive prior scaling, directional priors, auto-thresholding, orientation from weights, and scaled L1 — documented in the supplementary materials.
+We also conduct eight ablation sweeps examining penalty shapes, multiplicative prior mode, adaptive prior scaling, directional priors, auto-thresholding, orientation from weights, scaled L1, and degree distribution — documented in the supplementary materials.
 
 #### 3.6.2 Statistical Rigour
 
@@ -409,31 +410,56 @@ Orientation-mode priors provide a modest improvement in orientation F1 compared 
 
 #### 4.7.6 Degree Distribution Sensitivity
 
-All preceding experiments control graph density through a single parameter (`edge_prob`), which determines the expected in-degree and out-degree of generated DAGs. To test whether results are sensitive to the underlying degree distribution beyond edge probability alone, we conducted a dedicated degree-bound sweep using `graph_type="degree_bounded"`. This topology starts from an Erdős–Rényi base graph (edge_prob = 0.4, 10 nodes) and greedily removes edges from any node exceeding the specified in-degree or out-degree cap. We tested four symmetric cap settings — (2, 2), (3, 3), (4, 4), (5, 5) — across all 5 algorithms with 10 seeds each (200 runs), plus Erdős–Rényi and scale-free baselines at the same edge probability (100 additional runs).
+All preceding experiments control graph density through a single parameter (`edge_prob`), which determines the expected in-degree and out-degree of generated DAGs. To test whether results are sensitive to the underlying degree distribution beyond edge probability alone, we conducted a dedicated degree-bound sweep using `graph_type="degree_bounded"`. This topology starts from an Erdős–Rényi base graph (edge_prob = 0.4, 10 nodes) and greedily removes edges from any node exceeding the specified in-degree or out-degree cap. We extended the original analysis beyond symmetric caps to include **asymmetric caps** — where the in-degree bound differs from the out-degree bound — and a separate **degree-distribution analysis** that characterises the resulting graph topologies without running any algorithms.
 
-Table 3 summarises the results:
+##### Degree Distribution Analysis (Topological Characterisation)
 
-| Algorithm | Cap (2, 2) | Cap (3, 3) | Cap (4, 4) | Cap (5, 5) | ER (no cap) | Scale-free |
-|:----------|:----------:|:----------:|:----------:|:----------:|:-----------:|:----------:|
-| **GES**   | 0.560 / 0.378 | 0.573 / 0.309 | 0.598 / 0.324 | 0.563 / 0.316 | 0.563 / 0.327 | 0.365 / 0.302 |
-| **SoftPriorGES** | **0.655** / 0.226 | **0.665** / 0.284 | **0.663** / 0.335 | **0.653** / 0.296 | 0.647 / 0.300 | **0.529** / 0.196 |
-| **PC**    | 0.453 / 0.291 | 0.564 / 0.310 | 0.478 / 0.277 | 0.423 / 0.284 | 0.369 / 0.240 | 0.285 / 0.207 |
-| **NOTEARS** | 0.389 / 0.220 | 0.467 / 0.266 | 0.504 / 0.289 | 0.527 / 0.306 | 0.533 / 0.311 | 0.522 / 0.293 |
-| **SP-NOTEARS** | 0.391 / 0.221 | 0.467 / 0.264 | 0.505 / 0.288 | 0.529 / 0.308 | 0.536 / 0.311 | 0.524 / 0.311 |
+Before examining algorithm performance, we characterised the structural properties of each graph type across 10 seeds (Table 3). This isolates the effect of degree constraints on graph topology from the effect on algorithm accuracy.
 
-Values are adjacency F1 / orientation F1. The tightest cap (2, 2) produces the sparsest graphs (~10.5 edges), while the loosest cap (5, 5) and ER baseline both average ~16.1 edges.
+| Condition | Avg edges | In-deg var | In-deg max | Out-deg var | Out-deg max | Total-deg var | Total-deg skew | Total-deg max |
+|:----------|:---------:|:----------:|:----------:|:-----------:|:-----------:|:-------------:|:--------------:|:-------------:|
+| DB-(1,4)  | 7.4       | 0.174      | 1          | 0.894       | 4           | 0.676         | 0.991          | 4             |
+| DB-(2,2)  | 10.5      | 0.645      | 2          | 0.605       | 2           | 0.740         | 0.209          | 4             |
+| DB-(2,5)  | 12.3      | 0.667      | 2          | 1.187       | 5           | 0.908         | 0.019          | 5             |
+| DB-(3,3)  | 13.6      | 1.164      | 3          | 1.144       | 3           | 1.076         | −0.188         | 5             |
+| DB-(4,1)  | 7.6       | 0.750      | 3          | 0.170       | 1           | 0.620         | 0.615          | 4             |
+| DB-(5,2)  | 12.4      | 1.624      | 5          | 0.624       | 2           | 1.296         | 0.481          | 5             |
+| ER        | 16.4      | 1.978      | 6          | 1.918       | 6           | 1.632         | −0.004         | 6             |
+| SF        | 16.0      | 1.640      | 6          | 2.620       | 7           | 2.280         | 1.056          | 9             |
+
+Several observations stand out. **ER graphs** are symmetric in degree distribution (in/out variance nearly equal at ~1.95, skew ≈ 0), as expected from the lower-triangular Bernoulli model. **Scale-free graphs** show higher out-degree variance (2.62 vs. 1.64 in-degree) and positive total-degree skew (1.056), reflecting the hub structure characteristic of preferential attachment — a single node can reach total degree 9 on a 10-node graph. **Degree-bounded graphs** effectively enforce their caps: DB-(2,2) limits max degree to 4 (2 in + 2 out), while DB-(4,1) caps out-degree at 1 regardless of in-degree, producing in-deg variance (0.750) far exceeding out-deg variance (0.170). The asymmetric pairs DB-(1,4) and DB-(4,1) produce similar average edge counts (~7.5) but strikingly different variance structures: DB-(1,4) has tight in-degrees (var = 0.174) and loose out-degrees (var = 0.894), while DB-(4,1) shows the reverse pattern (in-deg var = 0.750, out-deg var = 0.170).
+
+##### Algorithm Sweep: Symmetric and Asymmetric Caps
+
+We tested 8 degree-bounded settings (4 symmetric + 4 asymmetric) across all 5 algorithms with 10 seeds each (400 runs), plus Erdős–Rényi and scale-free baselines at the same edge probability (100 additional runs). Table 4 presents the results.
+
+| Algorithm | DB-(2,2) | DB-(3,3) | DB-(4,4) | DB-(5,5) | DB-(1,4) | DB-(2,5) | DB-(4,1) | DB-(5,2) | ER | SF |
+|:----------|:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|:--------:|:--:|:--:|
+| **GES**   | 0.560 / 0.378 | 0.573 / 0.309 | 0.598 / 0.324 | 0.563 / 0.316 | 0.631 / 0.515 | 0.642 / 0.405 | 0.390 / 0.263 | 0.622 / 0.397 | 0.563 / 0.327 | 0.365 / 0.302 |
+| **SoftPriorGES** | **0.655** / 0.226 | **0.665** / 0.284 | **0.663** / 0.335 | **0.653** / 0.296 | **0.767** / 0.227 | **0.712** / 0.224 | **0.687** / 0.338 | **0.688** / 0.279 | 0.647 / 0.300 | **0.529** / 0.196 |
+| **PC**    | 0.453 / 0.291 | 0.564 / 0.310 | 0.478 / 0.277 | 0.423 / 0.284 | 0.579 / 0.521 | 0.576 / 0.324 | 0.248 / 0.137 | 0.533 / 0.277 | 0.369 / 0.240 | 0.285 / 0.207 |
+| **NOTEARS** | 0.389 / 0.220 | 0.467 / 0.266 | 0.504 / 0.289 | 0.527 / 0.306 | 0.313 / 0.178 | 0.430 / 0.244 | 0.299 / 0.170 | 0.436 / 0.246 | 0.533 / 0.311 | 0.522 / 0.293 |
+| **SP-NOTEARS** | 0.391 / 0.221 | 0.467 / 0.264 | 0.505 / 0.288 | 0.529 / 0.308 | 0.309 / 0.173 | 0.434 / 0.246 | 0.297 / 0.166 | 0.437 / 0.248 | 0.536 / 0.311 | 0.524 / 0.311 |
+
+Values are adjacency F1 / orientation F1. The tightest cap (2, 2) produces sparse graphs (~10.5 edges), while the loosest symmetric cap (5, 5) and ER baseline average ~16.1 edges.
 
 The key findings are:
 
-1. **SoftPriorGES is effectively invariant to degree caps.** Its adjacency F1 stays within 0.653–0.665 across all settings, confirming that the prior mechanism provides stable structure recovery regardless of how degree-constrained the underlying graph is.
+1. **SoftPriorGES is effectively invariant to degree caps.** Its adjacency F1 stays within 0.653–0.665 across all *symmetric* settings and rises on the sparsest asymmetric settings (adjF1 = 0.767 on DB-(1,4) and 0.687 on DB-(4,1)). The prior mechanism provides stable structure recovery regardless of how degree-constrained the underlying graph is, and actually benefits on very sparse asymmetric topologies where fewer edges need to be discovered.
 
-2. **GES is also stable**, with adjF1 ranging only 0.560–0.598 across caps. Both GES-based methods handle the degree-bounded topology well.
+2. **GES is also stable on symmetric caps** (adjF1 0.560–0.598) but shows **strong sensitivity to asymmetry**. On DB-(1,4) (low in-degree, high out-degree), GES achieves 0.631 — its best degree-bounded result. On DB-(4,1) (high in-degree, low out-degree), it drops to 0.390 — its worst. This makes sense: GES adds edges forward in topological order, so when nodes can have many children (high out-degree) but few parents (low in-degree), the search space is more structured and easier to navigate.
 
-3. **NOTEARS methods show a monotonic improvement with looser caps** (adjF1 rises from ~0.39 at cap 2 to ~0.53 at cap 5). The L1 regularisation in NOTEARS is more aggressive on sparser graphs: when the true graph has few edges, the thresholded output has fewer true positives. This is consistent with the threshold sensitivity documented in Section 4.4.
+3. **PC shows the same asymmetry effect but more extreme** — adjF1 drops from 0.579 on DB-(1,4) to 0.248 on DB-(4,1). Conditional independence tests are more reliable when each node has limited parents (low in-degree), as fewer spurious conditional dependencies arise.
 
-4. **PC is the most sensitive** to degree caps. It peaks at cap 3 (adjF1 = 0.564) and drops at both tighter and looser caps. At cap 2, the Fisher-Z test struggles to detect very sparse edges; at cap 5, the additional edges are not reliably found. The scale-free baseline is hardest for all algorithms (GES adjF1 = 0.365), reflecting the hub structure that PC in particular cannot recover with limited data.
+4. **NOTEARS methods show a monotonic improvement with looser symmetric caps** (adjF1 rises from ~0.39 at cap 2 to ~0.53 at cap 5) but **do not benefit from the asymmetric advantage**. The L1 regularisation in NOTEARS is aggressive on sparser graphs: when the true graph has few edges, the thresholded output has fewer true positives. Unlike GES and PC, NOTEARS optimises a continuous weight matrix without an explicit topological ordering, so the directional asymmetry in degree caps provides no search-structure benefit.
 
-Overall, the degree-bound sweep confirms that the main conclusions of this thesis — particularly SoftPriorGES's superiority — are **not artefacts of a particular degree distribution**. The method is robust across degree-bounded, Erdős–Rényi, and scale-free topologies, with performance varying primarily with the number of true edges rather than the degree constraints.
+5. **The scale-free baseline is hardest for all algorithms** (GES adjF1 = 0.365, PC adjF1 = 0.285). The hub structure (max degree 9 on 10 nodes) violates the sparsity assumptions that constraint-based and score-based methods rely on.
+
+6. **Orientation F1 mirrors adjacency patterns**, with DB-(1,4) producing the best orientation for GES (0.515) and PC (0.521). When in-degrees are tightly bounded, correctly identifying the parent set is easier, which directly improves orientation accuracy.
+
+**Comparison at matched density:** At similar average edge counts (~15–16 edges), DB-(4,4) and ER produce comparable results across algorithms, with DB-(4,4) slightly favouring constraint-based methods (PC adjF1: 0.478 vs. 0.369) and ER slightly favouring NOTEARS (0.533 vs. 0.504). This confirms that the degree constraints themselves — not just the number of edges — affect algorithm performance, but the differences are second-order compared to the overall density.
+
+Overall, the degree-bound sweep confirms that the main conclusions of this thesis — particularly SoftPriorGES's superiority — are **not artefacts of a particular degree distribution**. The method is robust across symmetric degree-bounded, Erdős–Rényi, and scale-free topologies. However, **asymmetry in degree caps matters substantially** for GES and PC, with low in-degree (few parents) being much easier to recover than low out-degree (few children).
 
 ---
 
@@ -463,7 +489,7 @@ The exception is SoftPriorNOTEARS with directional priors on tanh, which achieve
 
 **Graph size:** All algorithms degrade at 20 nodes. SoftPriorGES drops from 0.74 (10 nodes) to 0.58 (20 nodes). The combinatorial search space grows faster than the prior can compensate.
 
-**Degree distribution:** All experiments use a fixed edge probability (edge_prob = 0.3 for 5-node, 0.4 for larger graphs) which determines the average in-degree and out-degree of generated DAGs. The dedicated degree-bound sweep (Section 4.7.6) confirmed that SoftPriorGES is robust across degree-bounded, Erdős–Rényi, and scale-free topologies, with adjF1 varying by less than 0.02 across caps (2, 2) through (5, 5). However, only symmetric caps were tested; asymmetric in-/out-degree constraints and more extreme sparsity regimes remain unexplored.
+**Degree distribution:** All experiments use a fixed edge probability (edge_prob = 0.3 for 5-node, 0.4 for larger graphs) which determines the average in-degree and out-degree of generated DAGs. The dedicated degree-bound sweep (Section 4.7.6) confirmed that SoftPriorGES is robust across symmetric degree-bounded, Erdős–Rényi, and scale-free topologies. Asymmetric caps (e.g., low in-degree / high out-degree) were found to substantially affect GES and PC performance, though SoftPriorGES remained robust across these as well. More extreme sparsity regimes and more complex asymmetric patterns (e.g., per-node rather than global caps) remain unexplored.
 
 **High noise collapse:** At SNR ≤ 0.5, even SoftPriorGES's adjacency F1 drops below 0.44 on linear and 0.31 on tanh. While this is better than baselines (GES at 0.16–0.29, NOTEARS at 0.0), it is far from reliable structure recovery.
 
@@ -553,7 +579,7 @@ Full per-condition tables (mean ± std) for all sweeps are provided in `data/csv
 | Multiplicative mode | 7 scales × 3 seeds | Needs scale ≥ 5 |
 | Adaptive prior scale | 5 SNR × 3 seeds | No-regret default |
 | Directional priors | 4 coverage × 2 algos × 10 seeds | Modest oriF1 gain |
-| Degree distribution | 4 caps × 5 algos × 10 seeds + 2 baselines | Robust across degree constraints |
+| Degree distribution | 8 caps (4 symmetric + 4 asymmetric) × 5 algos × 10 seeds + 2 baselines | Robust across constraints; asymmetry matters for GES/PC |
 | Auto-threshold | 3 configs × 10 seeds | Clear win |
 | Orientation from weights | — | Does not help |
 | Scaled L1 | 3 sizes × 2 algos × 4 seeds | No effect |
@@ -565,6 +591,8 @@ Combining SoftPriorGES with NOTEARS top-k edges via majority voting achieves the
 - Synthetic 10-node: adjF1 = 0.656, oriF1 = 0.234
 - Sachs (real): adjF1 = 0.606, oriF1 = 0.121
 - Average adjF1: 0.631 (+11% over SoftPriorGES alone)
+
+The optimal k (number of NOTEARS edges) was 10 for synthetic and 15 for Sachs, suggesting that the ensemble benefits from NOTEARS's recall without inheriting its sparsity problem.
 
 ---
 

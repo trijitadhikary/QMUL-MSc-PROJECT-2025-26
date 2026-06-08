@@ -830,6 +830,6 @@ def build_density_sweep(
 					notears_present_penalty_shape=notears_present_penalty_shape,
 					notears_prior_penalty_mode=notears_prior_penalty_mode,
 					dag_seed=seed,
-					prior_seed=seed * 1000 + round(err * 100),
+					prior_seed=seed * 1000 + round(prior_error_rate * 100),
 				))
 	return configs
