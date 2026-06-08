@@ -85,7 +85,7 @@ SoftPriorNOTEARS supports additional configurable features:
 
 **Scaled Experiments (10--20 nodes)**
 
-Three scaled sweeps have been implemented and run:
+Four scaled sweeps have been implemented and run:
 
 - **Scale sweep** --- 10, 15, and 20 nodes × linear/tanh × all 5
   algorithms (PC, GES, NOTEARS, SoftPriorGES, SoftPriorNOTEARS) × 3 SNR
@@ -96,6 +96,12 @@ Three scaled sweeps have been implemented and run:
 
 - **Sample size sweep** --- 10 nodes × 4 sample sizes (100, 300, 1000,
   5000) × all 5 algorithms × SNR=2 × linear × 10 seeds.
+
+- **Degree distribution sweep** --- 10 nodes, degree-bounded topology with
+  symmetric caps (2,2), (3,3), (4,4), (5,5) × all 5 algorithms × 10 seeds
+  (200 runs), plus ER and scale-free baselines (100 runs) — all at
+  edge_prob=0.4, SNR=2. Confirms SoftPriorGES is robust across degree
+  constraints (adjF1 0.653–0.665 across all caps).
 
 Results are saved as CSV in `data/`.
 
@@ -364,6 +370,18 @@ Three follow-up experiments on Sachs data:
 
 All experiments, ablation studies, and improvements are now complete.
 
+**Thesis**
+
+The final thesis has been written in two formats:
+- **`thesis.docx`** — Full MSc thesis (Word format) derived from `thesis.md`, including 6 chapters, appendices, references, and all result tables/figures. This is the submission-ready version.
+- **`thesis_latex/thesis.tex`** — IEEE conference-paper adaptation in LaTeX (for publication, not submission).
+
+The thesis covers: Introduction, Related Work, Methodology (data generation, prior modelling, algorithm design, experiment configuration), Results (noise sensitivity, prior quality, threshold optimisation, scaling behaviour, real-data validation, ablation studies), Discussion, and Conclusion.
+
 **Repository**
 
 All code is on GitHub: trijitadhikary/QMUL-MSc-PROJECT-2025-26
+
+**Final Status: COMPLETE**
+
+The project is finished. All 14 experiment sweeps (2,889 runs), 7 ablation studies, Sachs real-data validation, ensemble methods, and the thesis document have been completed and delivered.

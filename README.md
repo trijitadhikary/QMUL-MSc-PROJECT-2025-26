@@ -20,10 +20,12 @@ parameterised experiment runner with structural evaluation metrics.
 ```
 run_experiments.py               # Full experiment sweeps (noise sensitivity + prior quality)
 run_scaled_experiments.py        # Scaled sweeps: node count, fine noise grid, sample size, thresholds
+run_density_sweep.py             # Density and topology sweeps (ER vs scale-free vs degree-bounded)
 run_directional_prior_sweep.py   # Sweep: orientation vs adjacency prior modes
 run_directional_prior_sweep2.py  # Follow-up: higher prior_scale with directional priors
 run_multiplicative_sweep.py      # Sweep: additive vs multiplicative prior penalty modes
 run_penalty_shape_sweep.py       # Sweep: alternative penalty shapes for SoftPriorNOTEARS
+run_degree_sweep.py              # Sweep: in-degree / out-degree caps for degree-bounded graphs
 src/
   main.py                        # Entry point — runs a demo parameter sweep
   generators/
@@ -173,9 +175,15 @@ python run_scaled_experiments.py
 python run_directional_prior_sweep.py
 python run_directional_prior_sweep2.py
 
+# Density and topology sweeps
+python run_density_sweep.py
+
 # Penalty shape and mode sweeps
 python run_penalty_shape_sweep.py
 python run_multiplicative_sweep.py
+
+# Degree distribution sensitivity sweep
+python run_degree_sweep.py
 ```
 
 ### Experiment sweeps
@@ -252,6 +260,7 @@ pytest tests/ -v    # verbose
 | `run_scaled_experiments.py` (scale, noise, sample, threshold sweeps) | Complete |
 | `run_directional_prior_sweep.py` / `run_directional_prior_sweep2.py` | Complete |
 | `run_penalty_shape_sweep.py` / `run_multiplicative_sweep.py` | Complete |
+| `run_degree_sweep.py` / `run_density_sweep.py` | Complete |
 | NOTEARS top-k edge ranking (`top_k_edges`) | Complete |
 | Ensemble consensus (`src/utils/ensemble.py`) | Complete |
 | GES crash fix (causal-learn NumPy 2.x compat) | Complete |
