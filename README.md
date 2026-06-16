@@ -18,12 +18,15 @@ parameterised experiment runner with structural evaluation metrics.
 ## Repository Structure
 
 ```
+analyze_csvs.py                  # Utility: analyse experiment CSV results
+analyze_noise_impact.py          # Noise impact analysis + thesis-ready LaTeX table
 run_experiments.py               # Full experiment sweeps (noise sensitivity + prior quality)
 run_scaled_experiments.py        # Scaled sweeps: node count, fine noise grid, sample size, thresholds
 run_density_sweep.py             # Density and topology sweeps (ER vs scale-free vs degree-bounded)
 run_directional_prior_sweep.py   # Sweep: orientation vs adjacency prior modes
 run_directional_prior_sweep2.py  # Follow-up: higher prior_scale with directional priors
 run_multiplicative_sweep.py      # Sweep: additive vs multiplicative prior penalty modes
+run_noise_impact_sweep.py        # Noise impact: 5 algorithms × 4 SNR × 10 seeds
 run_penalty_shape_sweep.py       # Sweep: alternative penalty shapes for SoftPriorNOTEARS
 run_degree_sweep.py              # Sweep: in-degree / out-degree caps for degree-bounded graphs
 src/
@@ -89,6 +92,9 @@ The `ExperimentConfig` exposes many tunable parameters:
 
 | Field | Default | Description |
 |---|---|---|
+| `graph_type` | `"erdos_renyi"` | DAG topology: `"erdos_renyi"`, `"scale_free"`, or `"degree_bounded"` |
+| `max_in_degree` | `None` | Max in-degree per node (only for `degree_bounded` graphs) |
+| `max_out_degree` | `None` | Max out-degree per node (only for `degree_bounded` graphs) |
 | `prior_mode` | `"adjacency"` | Prior generation mode: `"adjacency"` (all directed pairs) or `"orientation"` (paired directional statements) |
 | `prior_coverage` | 1.0 | Fraction of pairs/edges with a prior statement |
 | `prior_error_rate` | 0.0 | Fraction of deliberately incorrect prior statements |
@@ -175,14 +181,17 @@ python run_scaled_experiments.py
 python run_directional_prior_sweep.py
 python run_directional_prior_sweep2.py
 
-# Density and topology sweeps
+# Density and topology sweeps (ER vs scale-free vs degree-bounded)
 python run_density_sweep.py
+
+# Noise impact: 5 algorithms × 4 SNR levels × 10 seeds
+python run_noise_impact_sweep.py
 
 # Penalty shape and mode sweeps
 python run_penalty_shape_sweep.py
 python run_multiplicative_sweep.py
 
-# Degree distribution sensitivity sweep
+# Degree distribution sensitivity sweep (symmetric + asymmetric caps)
 python run_degree_sweep.py
 ```
 
@@ -208,7 +217,7 @@ Results are saved to `data/noise_sweep_results.csv` and
 ## Test
 
 ```powershell
-pytest              # 139 tests, all passing
+pytest              # 174 tests, all passing
 pytest tests/ -v    # verbose
 ```
 
@@ -229,7 +238,8 @@ pytest tests/ -v    # verbose
 | `test_main.py` | 3 | Smoke test for entry point |
 | `test_pc_experiment.py` | 1 | Legacy PC experiment |
 | `test_real_data.py` | 8 | Sachs consensus DAG, data loading, runner integration |
-| **Total** | **139** | **All passing** |
+| `test_degree_density.py` | 35 | Degree/density graph generation, caps, topology comparison |
+| **Total** | **174** | **All passing** |
 
 ---
 
@@ -255,12 +265,15 @@ pytest tests/ -v    # verbose
 | Adaptive prior_scale and lambda1 | Complete |
 | Auto w_threshold by mechanism | Complete |
 | 2-cycle resolution (orient_from_weights) | Complete |
-| Full test suite (139 tests) | Complete |
+| Full test suite (174 tests) | Complete |
 | `run_experiments.py` sweep script | Complete |
 | `run_scaled_experiments.py` (scale, noise, sample, threshold sweeps) | Complete |
 | `run_directional_prior_sweep.py` / `run_directional_prior_sweep2.py` | Complete |
 | `run_penalty_shape_sweep.py` / `run_multiplicative_sweep.py` | Complete |
-| `run_degree_sweep.py` / `run_density_sweep.py` | Complete |
+| `run_degree_sweep.py` / `run_density_sweep.py` / `run_noise_impact_sweep.py` | Complete |
+| Graph topology support (ER / scale-free / degree-bounded) | Complete |
+| Degree-bounded graphs with asymmetric caps | Complete |
+| `analyze_noise_impact.py` (thesis-ready LaTeX table export) | Complete |
 | NOTEARS top-k edge ranking (`top_k_edges`) | Complete |
 | Ensemble consensus (`src/utils/ensemble.py`) | Complete |
 | GES crash fix (causal-learn NumPy 2.x compat) | Complete |

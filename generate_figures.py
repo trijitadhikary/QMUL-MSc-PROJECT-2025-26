@@ -251,40 +251,69 @@ def fig4_sample_size():
 
 
 # =====================================================================
-# Fig 5: Prior Quality Robustness
+# Fig 5: Prior Quality × Scale Trade-off
 # =====================================================================
 
 def fig5_prior_quality():
-    df = load("prior_quality_sweep_results.csv")
+    df = load("prior_quality_scale_sweep_results_fixed.csv")
     df = df[df["success"]]
 
-    fig, ax = plt.subplots(figsize=(7, 4.5))
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5), gridspec_kw={"width_ratios": [1.5, 1]})
 
+    # ― Panel A: SoftPriorGES by prior_scale × error_rate ―
+    ax = axes[0]
+    spg = df[df["algorithm"] == "SoftPriorGES"]
+    scales = sorted(spg["prior_scale"].unique())
+    err_rates = sorted(spg["prior_error_rate"].unique())
+    x = np.arange(len(scales))
+    width = 0.2
+    err_colors = ["#2d6a4f", "#52b788", "#d4a373", "#bc4749"]
+
+    for i, err in enumerate(err_rates):
+        means = []
+        for s in scales:
+            vals = spg[(spg["prior_scale"] == s) & (spg["prior_error_rate"] == err)]["adjacency_f1"]
+            means.append(vals.mean())
+        offset = (i - 1.5) * width
+        ax.bar(x + offset, means, width, color=err_colors[i],
+               label=f"Error {int(err*100)}%", edgecolor="k", linewidth=0.5)
+
+    ax.set_xticks(x)
+    ax.set_xticklabels([str(s) for s in scales])
+    ax.set_xlabel("Prior Scale")
+    ax.set_ylabel("Adjacency F1")
+    ax.set_ylim(0, 1.1)
+    ax.axhline(y=0.381, color=COLORS["GES"], linestyle="--", linewidth=1, alpha=0.7, label="GES (no prior)")
+    ax.legend(frameon=False, fontsize=8, title="Prior error rate")
+    ax.set_title("SoftPriorGES by Scale × Error Rate", fontweight="bold", fontsize=11)
+
+    # ― Panel B: Comparison at default scale=1.0 ―
+    ax = axes[1]
     algs = ["PC", "GES", "SoftPriorGES"]
-    err_rates = sorted(df["prior_error_rate"].unique())
-
+    at_default = df[df["prior_scale"] == 1.0]
+    err_rates = sorted(at_default["prior_error_rate"].unique())
     x = np.arange(len(err_rates))
     width = 0.25
 
     for i, alg in enumerate(algs):
         means = []
-        stds = []
         for err in err_rates:
-            vals = df[(df["algorithm"] == alg) & (df["prior_error_rate"] == err)]["adjacency_f1"]
+            vals = at_default[(at_default["algorithm"] == alg) & (at_default["prior_error_rate"] == err)]["adjacency_f1"]
             means.append(vals.mean())
-            stds.append(vals.std())
         offset = (i - 1) * width
-        ax.bar(x + offset, means, width, yerr=stds, capsize=3,
-               color=COLORS[alg], label=alg, edgecolor="k", linewidth=0.5)
+        ax.bar(x + offset, means, width, color=COLORS[alg],
+               label=alg, edgecolor="k", linewidth=0.5)
 
     ax.set_xticks(x)
     ax.set_xticklabels([f"{int(e*100)}%" for e in err_rates])
     ax.set_xlabel("Prior Error Rate")
     ax.set_ylabel("Adjacency F1")
     ax.set_ylim(0, 1.1)
-    ax.legend(frameon=False, title="Algorithm")
-    ax.set_title("Figure 5: Robustness to Prior Errors (linear, SNR=2)", fontweight="bold")
+    ax.legend(frameon=False, fontsize=8)
+    ax.set_title("At Default Scale (prior_scale=1.0)", fontweight="bold", fontsize=11)
 
+    fig.suptitle("Figure 5: Prior Quality × Scale Trade-off (linear, SNR=2)",
+                 fontweight="bold", y=1.02)
     fig.tight_layout()
     fig.savefig(OUT / "fig5_prior_quality.png")
     print("  -> figures/fig5_prior_quality.png")

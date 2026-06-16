@@ -228,7 +228,9 @@ def _greedy_dag_search(
 						delta_bic = (
 							_bic_local(X, j, new_parents_j) - local_scores[j]
 						)
+						adj[i, j] = 0  # restore before penalty delta
 						delta_pen = _delta_prior_penalty(adj, priors, i, j, 1, present_penalty_scale, absent_penalty_scale)
+						adj[i, j] = 1  # restore for the code below
 						delta = delta_bic - prior_scale * delta_pen
 						if delta > best_delta:
 							best_delta = delta
@@ -242,7 +244,9 @@ def _greedy_dag_search(
 					delta_bic = (
 						_bic_local(X, j, new_parents_j) - local_scores[j]
 					)
+					adj[i, j] = 1  # restore before penalty delta
 					delta_pen = _delta_prior_penalty(adj, priors, i, j, 0, present_penalty_scale, absent_penalty_scale)
+					adj[i, j] = 0  # restore for the code below
 					delta = delta_bic - prior_scale * delta_pen
 					if delta > best_delta:
 						best_delta = delta
@@ -259,10 +263,14 @@ def _greedy_dag_search(
 							_bic_local(X, j, new_parents_j) - local_scores[j]
 							+ _bic_local(X, i, new_parents_i) - local_scores[i]
 						)
+						adj[i, j] = 1  # restore before penalty delta
+						adj[j, i] = 0
 						delta_pen = (
 							_delta_prior_penalty(adj, priors, i, j, 0, present_penalty_scale, absent_penalty_scale)
 							+ _delta_prior_penalty(adj, priors, j, i, 1, present_penalty_scale, absent_penalty_scale)
 						)
+						adj[i, j] = 0  # restore for the code below
+						adj[j, i] = 1
 						delta = delta_bic - prior_scale * delta_pen
 						if delta > best_delta:
 							best_delta = delta

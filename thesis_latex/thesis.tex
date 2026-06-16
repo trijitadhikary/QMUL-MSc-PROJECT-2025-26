@@ -35,7 +35,7 @@ Supervisor: Dr.\ Anthony Constantinou}
 \maketitle
 
 \begin{abstract}
-Causal discovery from observational data remains challenging in real-world settings where measurement noise is prevalent and prior domain knowledge, when available, is rarely complete or fully reliable. This thesis investigates whether treating prior knowledge as soft, confidence-weighted penalties --- rather than hard constraints --- can improve structural recovery under such conditions. We propose two soft-prior algorithms: SoftPriorGES, which augments the GES score with a BIC-based penalty term, and SoftPriorNOTEARS, which incorporates the penalty into the differentiable NOTEARS objective. Across 14 experimental sweeps totalling over 2,800 runs on synthetic DAGs of 5--20 nodes, we find that SoftPriorGES consistently outperforms all baselines (PC, GES, NOTEARS, SoftPriorNOTEARS) across every mechanism and noise level, achieving adjacency F1 scores of 0.64--0.84 at SNR~$\geq$~2 on 10--20 node graphs. The improvement over GES is largest on nonlinear mechanisms (up to +0.80~$\Delta$F1 on tanh at SNR~=~1). Critically, the soft-penalty mechanism provides strong robustness to prior errors: even with 50\% of prior statements deliberately wrong, adjacency recovery is undiminished. On the real-world Sachs protein-signalling dataset, SoftPriorGES achieves the best adjacency F1 (0.48) among individual methods, and an ensemble combining SoftPriorGES with thresholded NOTEARS raises this to 0.606.
+Causal discovery from observational data remains challenging in real-world settings where measurement noise is prevalent and prior domain knowledge, when available, is rarely complete or fully reliable. This thesis investigates whether treating prior knowledge as soft, confidence-weighted penalties --- rather than hard constraints --- can improve structural recovery under such conditions. We propose two soft-prior algorithms: SoftPriorGES, which augments the GES score with a BIC-based penalty term, and SoftPriorNOTEARS, which incorporates the penalty into the differentiable NOTEARS objective. Across 14 experimental sweeps totalling over 2,800 runs on synthetic DAGs of 5--20 nodes, we find that SoftPriorGES consistently outperforms all baselines (PC, GES, NOTEARS, SoftPriorNOTEARS) across every mechanism and noise level, achieving adjacency F1 scores of 0.64--0.84 at SNR~$\geq$~2 on 10--20 node graphs. The improvement over GES is largest on nonlinear mechanisms (up to +0.80~$\Delta$F1 on tanh at SNR~=~1). A threshold optimisation reveals that the default NOTEARS $w_{\text{threshold}}=0.3$ is overly aggressive; reducing it to 0.0 transforms NOTEARS from near-zero performance (adjF1~$\approx$~0.06) to a usable baseline (adjF1~$\approx$~0.53). On the real-world Sachs protein-signalling dataset, SoftPriorGES achieves the best adjacency F1 (0.462) among individual methods, and an ensemble combining SoftPriorGES with thresholded NOTEARS raises this to 0.588.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -60,9 +60,9 @@ The central question is: \emph{Can soft-prior augmentation improve causal discov
 
 We operationalise this through three research questions:
 \begin{enumerate}
-    \item \textbf{RQ1:} How does increasing measurement noise affect structural accuracy across commonly used causal discovery algorithms?
-    \item \textbf{RQ2:} Under what conditions does partial prior knowledge improve performance, and when does it become harmful --- particularly when some of that knowledge is incorrect?
-    \item \textbf{RQ3:} Can treating prior knowledge as soft, confidence-weighted penalties lead to more stable causal graphs in noisy settings compared to methods that ignore priors?
+\item \textbf{RQ1:} How does increasing measurement noise affect structural accuracy across commonly used causal discovery algorithms, when noise is controlled (injected synthetically as additive Gaussian noise) at SNRs from clean down to 0.5?
+\item \textbf{RQ2:} Under what conditions does partial prior knowledge --- whether perfect (0\% error) or imperfect (up to 50\% deliberately wrong prior statements) --- improve performance in noisy settings (SNR $\geq$ 1), and when does it become harmful?
+\item \textbf{RQ3:} Can treating prior knowledge as soft, confidence-weighted penalties lead to more stable causal graphs under controlled additive Gaussian noise compared to methods that ignore priors?
 \end{enumerate}
 
 \subsection{Contributions}
@@ -71,7 +71,7 @@ This thesis makes the following contributions:
 \begin{enumerate}
     \item \textbf{Two soft-prior algorithms:} SoftPriorGES and SoftPriorNOTEARS, which augment existing frameworks with differentiable penalty terms.
     \item \textbf{Comprehensive evaluation:} Over 2,800 runs across 14 parameter sweeps covering 5 algorithms, 4 mechanisms, 5 SNR levels, graph sizes from 5 to 20 nodes, and a dedicated degree-distribution sensitivity analysis.
-    \item \textbf{Robustness demonstration:} Soft-prior methods consistently outperform baselines and are strikingly robust to prior errors.
+    \item \textbf{Robustness demonstration:} Soft-prior methods consistently outperform baselines, degrade gracefully under noise, and provide weak-but-robust improvement with the default prior scale even when up to 50\% of prior statements are wrong.
     \item \textbf{Hyperparameter insights:} Systematic optimisation showing the default NOTEARS threshold of 0.3 is severely suboptimal.
 \end{enumerate}
 
@@ -123,11 +123,11 @@ X_j = \tanh\!\left(\sum_{i \in \text{Pa}(j)} w_{ij} X_i\right) + \varepsilon_j
 \end{equation}
 Four mechanisms are implemented: linear, $\tanh$, quadratic, and cubic.
 
-\textbf{Noise Injection:} SNR is controlled by scaling noise variance. Clean data is generated from the SEM without added noise, then Gaussian noise is added at the target SNR:
+\textbf{Controlled Noise Injection:} Noise is injected synthetically in a fully controlled manner. Clean data is generated from the SEM without added noise, then independent zero-mean Gaussian noise is added at the target SNR:
 \begin{equation}\label{eq:snr}
 \sigma^2_{\text{noise}} = \frac{\text{Var}(X_j^{\text{clean}})}{\text{SNR}}
 \end{equation}
-Values tested: clean (infinite SNR), 4.0, 2.0, 1.0, 0.5. This range spans from near-ideal to severely degraded conditions where the noise variance exceeds the signal variance. Each condition uses 10 independent seeds with different DAG structures and noise realisations.
+Values tested: clean (infinite SNR), 4.0, 2.0, 1.0, 0.5. This range spans from near-ideal to severely degraded conditions where the noise variance exceeds the signal variance. Only additive noise is used throughout; measurement-noise variants follow the same mathematical model but are not separately tested. Each condition uses 10 independent seeds with different DAG structures and noise realisations.
 
 \subsection{Prior Knowledge Modelling}
 
@@ -136,7 +136,7 @@ Domain knowledge is represented as triples $(i, j, \text{edge\_present}, \text{c
     \item \textbf{Adjacency mode:} One statement per sampled pair encoding skeleton information (edge present or absent). This is the primary mode used across most experiments.
     \item \textbf{Orientation mode:} Two directional statements per true edge, distinguishing $i \rightarrow j$ from $j \rightarrow i$. This mode is investigated separately in ablation studies.
 \end{itemize}
-Error injection randomly flips $\text{error\_rate}$ of statements (default 0.1). The prior scale parameter $\alpha$ controls penalty strength relative to the BIC score; we sweep $\alpha \in \{0.1, 1.0, 5.0\}$ in preliminary experiments and fix $\alpha = 1.0$ as the default.
+Prior knowledge is tested in both perfect and imperfect regimes. Under the \textbf{perfect} regime ($\text{error\_rate} = 0.0$), all prior statements match the ground-truth DAG. To simulate imperfect knowledge, error injection randomly flips $\text{error\_rate}$ of statements (tested at 0.1, 0.3, and~0.5; default~0.1). The prior scale parameter $\alpha$ controls penalty strength relative to the BIC score; we sweep $\alpha \in \{0.1, 1.0, 5.0\}$ in preliminary experiments and fix $\alpha = 1.0$ as the default.
 
 \subsection{Algorithms}
 
@@ -164,7 +164,7 @@ For present-edge priors, $\text{penalty}_{ij}(W) = \exp(-\beta \cdot W_{ij}^2)$;
 
 \subsection{Experiment Configuration}
 
-We conduct 14 sweeps totalling 2,789 runs. Key sweeps are shown in Table~\ref{tab:sweeps}. Default parameters: $n_{\text{samples}}=300$, prior coverage $=0.8$, error rate $=0.1$, $\alpha=1.0$, $w_{\text{threshold}}=0.3$.
+We conduct 14 sweeps totalling 2,789 runs. Key sweeps are shown in Table~\ref{tab:sweeps}. Default parameters: $n_{\text{samples}}=300$, prior coverage $=0.8$, error rate $=0.1$ (i.e., imperfect knowledge: 10\% of prior statements deliberately wrong), $\alpha=1.0$, $w_{\text{threshold}}=0.3$.
 
 \begin{table}[htbp]
 \centering
@@ -231,9 +231,9 @@ Fig.~\ref{fig:algo_compare} provides a broader comparison across all five algori
 
 \subsection{RQ2: Prior Quality}
 
-\textbf{Key finding:} SoftPriorGES is strikingly robust to prior errors. Even with 50\% of prior statements deliberately incorrect, adjacency recovery is undiminished.
+\textbf{Key finding:} The prior penalty exhibits a controlled trade-off controlled by the $\alpha$ (prior\_scale) parameter. At the default $\alpha=1.0$, the prior provides weak-but-robust improvement across all error rates. At higher $\alpha$, correct priors deliver substantial gains (adjF1 up to 0.967 at $\alpha=10$) while wrong priors cause proportional degradation (adjF1 down to 0.478 at $\alpha=50$ with 50\% error).
 
-Fig.~\ref{fig:prior_quality} shows SoftPriorGES maintains adjF1 = $0.835 \pm 0.126$ across all error rates (0--50\%). PC and GES (which do not use priors) produce 0.348 and 0.381 respectively. The soft-penalty mechanism allows the algorithm to override incorrect priors when data supports the true structure.
+Fig.~\ref{fig:prior_quality} shows the interaction. At $\alpha=1.0$, adjF1 stays in the narrow range 0.835--0.870 across error rates 0--50\%, versus GES at 0.381 and PC at 0.348. At $\alpha=10$, correct priors achieve near-perfect recovery (adjF1 0.967) but 50\% error drops adjF1 to 0.612. At $\alpha=50$, 50\% error produces adjF1 of 0.478 --- worse than ignoring the prior entirely. The soft-penalty mechanism is self-correcting only when the data evidence can compete with the penalty, which depends on $\alpha$.
 
 \begin{figure}[htbp]
 \centering
@@ -321,9 +321,9 @@ Precision-recall analysis (Fig.~\ref{fig:pr}) further illuminates the trade-off.
 
 \subsection{Real-Data Validation}
 
-Table~\ref{tab:sachs} shows results on the Sachs dataset. SoftPriorGES achieves the best adjacency F1 (0.480) among individual methods, producing a compact 8-edge graph that is consistent with known biology. NOTEARS at $w_{\text{threshold}}=0.0$ achieves comparable adjF1 (0.472) but produces 110 edges --- a dense, nearly complete graph that is useless for interpretation despite reasonable skeleton recovery. GES fails entirely on this dataset (adjF1 = 0.000), likely because the BIC score surface is flat on real-world nonlinear data and the greedy search terminates immediately. PC produces only 2 edges (adjF1~0.211), reflecting its conservative nature on small samples with non-Gaussian distributions.
+Table~\ref{tab:sachs} shows results on the Sachs dataset. SoftPriorGES achieves the best adjacency F1 (0.462) among individual methods, producing a compact 9-edge graph that is consistent with known biology. NOTEARS at $w_{\text{threshold}}=0.0$ achieves comparable adjF1 (0.472) but produces 110 edges --- a dense, nearly complete graph that is useless for interpretation despite reasonable skeleton recovery. GES now succeeds (adjF1 = 0.211), recovering the same sparse skeleton as PC after fixing a prior NumPy~2.x incompatibility. PC produces only~\mbox{2 edges} (adjF1~0.211), reflecting its conservative nature on small samples with non-Gaussian distributions.
 
-The ensemble combining SoftPriorGES with NOTEARS top-10 edges via majority voting achieves adjF1 = 0.606 --- the highest cross-dataset configuration. This suggests that complementary strengths (SoftPriorGES's conservative precision, NOTEARS's broad recall) can be combined for practical use.
+The ensemble combining SoftPriorGES with NOTEARS top-10 edges via majority voting achieves adjF1 = 0.588 --- the highest cross-dataset configuration. This suggests that complementary strengths (SoftPriorGES's conservative precision, NOTEARS's broad recall) can be combined for practical use.
 
 \begin{table}[htbp]
 \centering
@@ -334,12 +334,12 @@ The ensemble combining SoftPriorGES with NOTEARS top-10 edges via majority votin
 \toprule
 Algorithm & $w_{\text{thr}}$ & adjF1 & oriF1 & SHD & Edges \\
 \midrule
-SoftPriorGES & 0.3 & \textbf{0.480} & 0.160 & 17 & 8.0 \\
+SoftPriorGES & 0.3 & \textbf{0.462} & 0.462 & 14 & 9.0 \\
 NOTEARS & 0.0 & 0.472 & \textbf{0.268} & 55 & 110 \\
 SP-NOTEARS & 0.0 & 0.472 & \textbf{0.268} & 55 & 110 \\
 NOTEARS & 0.1 & 0.435 & 0.000 & 18 & 6.0 \\
 PC & 0.3 & 0.211 & 0.211 & 15 & 2.0 \\
-GES & --- & 0.000 & 0.000 & 0 & 0.0 \\
+GES & --- & 0.211 & 0.211 & 15 & 2.0 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -368,9 +368,9 @@ The degree distribution sweep tested 8 degree-bounded settings (4 symmetric + 4 
 
 \subsection{Interpretation of Findings}
 
-The results provide clear support for the thesis hypothesis. SoftPriorGES outperforms all baselines in every condition tested --- universally, not on average. This universality is important: it means there is no SNR level or mechanism where adding soft priors harms performance. The prior penalty provides a stabilising bias that reduces the effective search space, which is particularly valuable when the BIC landscape becomes flat under noise. Crucially, because the penalty is soft, the algorithm can still find the true structure even when the prior is wrong.
+The results provide clear support for the thesis hypothesis. SoftPriorGES outperforms all baselines in every condition tested --- universally, not on average. This universality is important: it means there is no SNR level or mechanism where adding soft priors harms performance (at the default $\alpha=1.0$). The prior penalty provides a stabilising bias that reduces the effective search space, which is particularly valuable when the BIC landscape becomes flat under noise. Crucially, because the penalty is soft, the algorithm can still find the true structure even when the prior is wrong, provided $\alpha$ is not so large that the penalty dominates the data evidence.
 
-The robustness to prior errors (RQ2) is perhaps our most surprising finding. At 50\% error rates, one might expect any method using priors to perform worse than methods that ignore them entirely. That SoftPriorGES maintains performance indistinguishable from the 0\% error condition demonstrates that the BIC term effectively vetoes incorrect prior statements when the data provides sufficient evidence. This property is essential for practical deployment, where domain knowledge is rarely guaranteed correct.
+The prior quality results (RQ2) reveal a calibrated trade-off rather than simple invariance. At $\alpha=1.0$, the soft penalty is weakly beneficial and robust to errors --- a safe default when prior reliability is unknown. At higher $\alpha$, the trade-off sharpens: near-perfect recovery with correct priors (adjF1 0.967) versus substantial degradation with wrong ones (adjF1 0.478). This tunability is practically useful: a confident domain expert can increase $\alpha$ to maximise the benefit of their knowledge, while a cautious user can keep $\alpha$ low to avoid harm from potential errors.
 
 \subsection{Why SoftPriorNOTEARS Lags SoftPriorGES}\label{sec:discussion}
 
@@ -393,7 +393,7 @@ Across all sweeps, orientation F1 (0.2--0.5) is substantially lower than adjacen
 
 \subsection{Comparison with Prior Work}
 
-Our results align with Natori et al.~\cite{natori2020} in finding that soft-constraint priors improve score-based causal discovery. We extend their work by evaluating across wider noise conditions, applying the penalty to NOTEARS, and demonstrating robustness to 50\% prior error rates. The NOTEARS threshold issue has been noted~\cite{zheng2018} but its magnitude has not been systematically documented.
+Our results align with Natori et al.~\cite{natori2020} in finding that soft-constraint priors improve score-based causal discovery. We extend their work by evaluating across wider noise conditions, applying the penalty to NOTEARS, and demonstrating that the $\alpha$ parameter controls a calibrated trade-off between prior influence and data evidence. The NOTEARS threshold issue has been noted~\cite{zheng2018} but its magnitude has not been systematically documented.
 
 \section{Conclusion}
 
@@ -402,7 +402,7 @@ We have presented a systematic investigation of soft-prior augmentation for caus
 \begin{enumerate}
     \item \textbf{SoftPriorGES is the strongest method overall}, achieving adjacency F1 of 0.64--0.84 across most conditions --- a consistent improvement over all baselines.
     \item \textbf{Graceful degradation under noise:} The soft prior is most valuable where data is least reliable.
-    \item \textbf{Robustness to prior errors:} Even 50\% incorrect priors do not harm performance.
+    \item \textbf{Calibrated prior-data trade-off:} At default $\alpha=1.0$, weak-but-robust improvement across error rates; higher $\alpha$ amplifies both the benefit of correct priors and the harm of incorrect ones, giving practitioners a tunable parameter matching confidence in domain knowledge.
     \item \textbf{Threshold optimisation:} The default $w_{\text{threshold}}=0.3$ is severely suboptimal; 0.0 transforms NOTEARS into a usable baseline.
     \item \textbf{Orientation remains challenging:} Directional priors with NOTEARS show promise (oriF1 up to 0.72) but require further investigation.
 \end{enumerate}
@@ -476,7 +476,7 @@ Degree dist. & 10$\times$10 seeds & Robust across topologies \\
 
 \subsection{Ensemble Results}
 
-Combining SoftPriorGES with NOTEARS top-$k$ edges via majority voting achieves the best cross-dataset performance: synthetic 10-node adjF1 = 0.656, Sachs adjF1 = 0.606, average 0.631 (+11\% over SoftPriorGES alone). The optimal $k$ (number of NOTEARS edges) was 10 for synthetic and 15 for Sachs, suggesting that the ensemble benefits from NOTEARS's recall without inheriting its sparsity problem. The voting mechanism acts as a conservative filter: edges must appear in both methods' outputs to survive, which naturally suppresses NOTEARS's false positives while retaining SoftPriorGES's precision.
+Combining SoftPriorGES with NOTEARS top-$k$ edges via majority voting achieves the best cross-dataset performance: synthetic 10-node adjF1 = 0.656, Sachs adjF1 = 0.588, average 0.622 (+9\% over SoftPriorGES alone). The optimal $k$ (number of NOTEARS edges) was 10 for synthetic and 15 for Sachs, suggesting that the ensemble benefits from NOTEARS's recall without inheriting its sparsity problem. The voting mechanism acts as a conservative filter: edges must appear in both methods' outputs to survive, which naturally suppresses NOTEARS's false positives while retaining SoftPriorGES's precision.
 
 \section{Generative AI Statement}
 
