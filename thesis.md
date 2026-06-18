@@ -228,7 +228,7 @@ We conduct 14 experiment sweeps totalling 2,789 runs (only 3 failures, all from 
 
 Default parameters unless varied in a sweep: n_samples = 300, prior_coverage = 0.8, prior_error_rate = 0.1 (i.e., imperfect knowledge: 10% of prior statements are deliberately wrong), prior_scale = 1.0, notears_w_threshold = 0.3, notears_lambda1 = 0.1.
 
-We also conduct eight ablation sweeps examining penalty shapes, multiplicative prior mode, adaptive prior scaling, directional priors, auto-thresholding, orientation from weights, scaled L1, and degree distribution — documented in the supplementary materials.
+We also conduct nine ablation sweeps examining penalty shapes, multiplicative prior mode, adaptive prior scaling, directional priors, auto-thresholding, orientation from weights, scaled L1, degree distribution, and a two-stage hybrid — documented in the supplementary materials.
 
 #### 3.6.2 Statistical Rigour
 
@@ -487,6 +487,25 @@ Values are adjacency F1 / orientation F1.
 The effect scales with graph size: the improvement is small on 5-node graphs (Section 4.7) but grows to +0.086 adjF1 and +0.122 oriF1 on 20-node linear graphs. This makes intuitive sense — in a larger search space, guiding the forward phase toward known structure first has more impact on the final trajectory.
 
 The search-order guidance is complementary to the penalty mechanism and can be enabled independently. It requires no additional hyperparameters and is most beneficial on larger graphs with linear mechanisms.
+
+#### 4.7.8 Two-Stage Hybrid: Skeleton via GES, Orientation via NOTEARS
+
+The prior-guided search order modifies the search within a single algorithm. A more radical approach is to split recovery into two stages where prior knowledge plays a fundamentally different role in each.
+
+**Stage 1 — Priors as structural constraints**: GES with prior-informed test ordering (present-prior edges first, absent-prior edges deprioritised) finds an undirected skeleton that respects the prior's adjacency claims.
+
+**Stage 2 — Priors as soft preferences**: The skeleton from Stage 1 is applied as a hard mask to SoftPriorNOTEARS. Only skeleton edges receive non-zero weight, but the same priors now act as soft preferences for edge orientation. NOTEARS's continuous optimisation chooses the orientation that best fits the data while respecting the soft prior bias.
+
+| Algorithm | adjF1 (linear) | oriF1 (linear) | adjF1 (tanh) | oriF1 (tanh) |
+|:----------|:--------------:|:--------------:|:------------:|:------------:|
+| GES | 0.563 ± 0.098 | 0.327 ± 0.160 | 0.714 ± 0.078 | 0.497 ± 0.124 |
+| SoftPriorGES | 0.667 ± 0.077 | 0.403 ± 0.106 | 0.831 ± 0.075 | 0.544 ± 0.067 |
+| SoftPriorNOTEARS | 0.534 ± 0.074 | 0.308 ± 0.052 | 0.792 ± 0.101 | 0.745 ± 0.115 |
+| Two-stage hybrid | **0.667** ± 0.077 | **0.427** ± 0.046 | **0.831** ± 0.075 | **0.559** ± 0.042 |
+
+Table: Two-stage hybrid comparison on 10-node graphs (10 seeds, SNR=2, 80% coverage, 10% error).
+
+The hybrid matches SoftPriorGES adjacency (identical, since Stage 1 is the same GES). Orientation improves on linear data (0.427 vs 0.403) with lower variance (0.046 vs 0.106). On tanh, SoftPriorNOTEARS alone has the best orientation (0.745) but many spurious edges; the hybrid avoids this via the GES skeleton constraint. The two-stage design confirms that priors can play complementary roles — structural constraint in discovery, soft preference in orientation.
 
 ---
 

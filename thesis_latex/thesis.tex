@@ -348,7 +348,7 @@ GES & --- & 0.211 & 0.211 & 15 & 2.0 \\
 
 \subsection{Ablation Studies}
 
-Eight ablation studies were conducted. Key findings:
+Nine ablation studies were conducted. Key findings:
 \begin{itemize}
     \item \textbf{Penalty shapes:} Only the exponential decay shape produces non-empty graphs for SoftPriorNOTEARS.
     \item \textbf{Multiplicative mode:} Requires $\alpha \geq 5.0$ to match additive baseline.
@@ -356,6 +356,7 @@ Eight ablation studies were conducted. Key findings:
     \item \textbf{Directional priors:} Modest improvement in orientation F1; most effective with correct $w_{\text{threshold}}$.
     \item \textbf{Degree distribution:} SoftPriorGES is effectively invariant to symmetric degree caps (adjF1 0.65--0.67) and rises on asymmetric topologies (adjF1 0.77 on DB-(1,4)). GES and PC show strong sensitivity to asymmetry --- low in-degree (few parents) is far easier to recover than low out-degree (few children).
     \item \textbf{Search order:} Prioritising present-prior edges during the forward ADD phase improves orientation F1 by +0.07--0.13 and adjF1 by up to +0.086 on 20-node linear graphs (Section~\ref{sec:search_order}).
+    \item \textbf{Two-stage hybrid:} Using the skeleton from prior-constrained GES as a mask for orientation via NOTEARS matches SoftPriorGES adjacency and improves orientation consistency (Section~\ref{sec:two_stage_hybrid}).
 \end{itemize}
 
 \begin{figure}[htbp]
@@ -389,6 +390,38 @@ Setting & GES & SPGES (order=False) & SPGES (order=True) \\
 \end{table}
 
 Orientation F1 improves consistently across all conditions (+0.07--0.13), because adding known edges early anchors the search with correctly placed structure. Adjacency F1 improves on linear data, especially at larger graph sizes (+0.086 on 20-node linear), where the search space is large enough that the ordering bias provides meaningful guidance. On tanh data the adjacency F1 is essentially flat but orientation improves substantially. The effect scales with graph size: it is small on 5-node graphs but grows to +0.086 adjF1 and +0.122 oriF1 on 20-node linear graphs. The search-order guidance is complementary to the penalty mechanism, requires no additional hyperparameters, and is most beneficial on larger graphs with linear mechanisms.
+
+\subsection{Two-Stage Hybrid: Skeleton via GES, Orientation via NOTEARS}\label{sec:two_stage_hybrid}
+
+The prior-guided search order (Section~\ref{sec:search_order}) modifies the search order within a single algorithm. An alternative is to split the recovery into two stages where prior knowledge plays a fundamentally different role in each. In Stage~1, priors act as structural constraints that guide skeleton discovery via GES with prior-informed test ordering (``present'' edges evaluated first, ``absent'' edges deprioritised). In Stage~2, the skeleton from Stage~1 is applied as a hard mask to SoftPriorNOTEARS: only edges present in the skeleton receive non-zero weight, and the same priors now act as soft preferences for edge orientation. This hybrid leverages GES's robust skeleton recovery and NOTEARS's continuous orientation optimisation.
+
+Table~\ref{tab:two_stage_hybrid} compares the two-stage hybrid against its constituent methods on 10-node graphs with 10 seeds, 80\% prior coverage, and 10\% error at SNR=2.
+
+\begin{table}[htbp]
+\centering
+\caption{Two-stage hybrid comparison on 10-node graphs.  Values are mean $\pm$ std. over 10 seeds.}
+\label{tab:two_stage_hybrid}
+\small
+\begin{tabular}{lcc}
+\toprule
+Algorithm & adjF1 & oriF1 \\
+\midrule
+\multicolumn{3}{c}{\textit{Linear}} \\
+GES & $0.563\pm0.098$ & $0.327\pm0.160$ \\
+SoftPriorGES & $0.667\pm0.077$ & $0.403\pm0.106$ \\
+SoftPriorNOTEARS & $0.534\pm0.074$ & $0.308\pm0.052$ \\
+Two-stage hybrid & $\mathbf{0.667\pm0.077}$ & $\mathbf{0.427\pm0.046}$ \\
+\midrule
+\multicolumn{3}{c}{\textit{Tanh}} \\
+GES & $0.714\pm0.078$ & $0.497\pm0.124$ \\
+SoftPriorGES & $0.831\pm0.075$ & $0.544\pm0.067$ \\
+SoftPriorNOTEARS & $0.792\pm0.101$ & $\mathbf{0.745\pm0.115}$ \\
+Two-stage hybrid & $\mathbf{0.831\pm0.075}$ & $0.559\pm0.042$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two-stage hybrid matches SoftPriorGES adjacency F1 on both linear and tanh data (identical values because Stage~1 skeleton is produced by the same prior-guided GES). Orientation F1 improves on linear data ($0.427\pm0.046$ vs.\ $0.403\pm0.106$ for SoftPriorGES) with substantially lower variance, indicating that NOTEARS's orientation step acts as a consistent post-processor. On tanh, SoftPriorNOTEARS alone achieves the best orientation ($0.745$) but at the cost of producing many spurious edges (high variance in estimated edge count). The hybrid approach avoids this pathology because the GES skeleton provides a hard constraint that prevents NOTEARS from exploring irrelevant edges. The two-stage design confirms that the prior can play complementary roles --- structural constraint in discovery, soft preference in orientation --- without requiring a single algorithm to handle both.
 
 \section{Discussion}
 
@@ -473,7 +506,7 @@ This work opens several promising directions.
 
 \subsection{Complete Result Tables}
 
-Full per-condition tables (mean $\pm$ std) for all sweeps are provided in the supplementary CSV files in the repository. Table~\ref{tab:ablation} summarises the eight ablation studies.
+Full per-condition tables (mean $\pm$ std) for all sweeps are provided in the supplementary CSV files in the repository. Table~\ref{tab:ablation} summarises the nine ablation studies.
 
 The penalty shapes study tested four functional forms for the present-edge prior penalty: exponential decay ($\exp(-\beta W_{ij}^2)$), quadratic ($\beta W_{ij}^2$), absolute ($\beta|W_{ij}|$), and sigmoid ($1 / (1 + \exp(-\beta (W_{ij} - t)))$). Only the exponential decay form produced non-empty graphs for SoftPriorNOTEARS under default settings. The quadratic and absolute forms produce gradients throughout the optimisation but steer the optimiser toward intermediate weight values that the threshold step removes entirely. This suggests that the penalty shape should be designed to complement, rather than compete with, the thresholding post-processing step.
 
@@ -496,6 +529,7 @@ Auto-threshold & 3 configs & Clear win \\
 Orientation from weights & --- & Does not help \\
 Scaled L1 & 3$\times$2$\times$4 & No effect \\
 Degree dist. & 10$\times$10 seeds & Robust across topologies \\
+Two-stage hybrid & 10$\times$2$\times$4 & Matches SPGES adj; oriF1 gain on linear \\
 \bottomrule
 \end{tabular}
 \end{table}

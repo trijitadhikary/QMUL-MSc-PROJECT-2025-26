@@ -155,6 +155,7 @@ def _soft_prior_notears_linear(
 	h_tol: float = 1e-8,
 	rho_max: float = 1e16,
 	w_threshold: float = 0.3,
+	skeleton_mask: np.ndarray | None = None,
 ) -> np.ndarray:
 	"""Augmented Lagrangian loop with soft prior penalty (internal).
 
@@ -166,9 +167,16 @@ def _soft_prior_notears_linear(
 	  is modulated per edge: for present priors L1 is reduced (multiplied by
 	  max(0, 1 - prior_scale)), for absent priors it is increased (multiplied
 	  by 1 + prior_scale).  Edges with no prior use the base lambda₁.
+
+	When ``skeleton_mask`` is provided (a (d × d) binary matrix), weights
+	are zeroed outside the skeleton after each update, constraining NOTEARS
+	to only orient edges present in the mask.  This is used by the two-stage
+	hybrid (Stage 2).
 	"""
 	n, d = X.shape
 	W = np.random.default_rng(0).normal(0, 0.01 / max(d, 1), (d, d))
+	if skeleton_mask is not None:
+		W *= skeleton_mask
 	np.fill_diagonal(W, 0.0)
 	rho = 1.0
 	alpha = 0.0
@@ -241,6 +249,8 @@ def _soft_prior_notears_linear(
 		w_neg = w_pos_neg_opt[d * d:].reshape(d, d)
 		W = w_pos - w_neg
 		np.fill_diagonal(W, 0.0)
+		if skeleton_mask is not None:
+			W *= skeleton_mask  # enforce skeleton constraint
 
 		h = _acyclicity(W)
 		if h <= h_tol:
@@ -251,6 +261,8 @@ def _soft_prior_notears_linear(
 		h_prev = h
 
 	W[np.abs(W) < w_threshold] = 0.0
+	if skeleton_mask is not None:
+		W *= skeleton_mask  # final enforcement
 	return W
 
 
@@ -273,6 +285,7 @@ def run_soft_prior_notears(
 	h_tol: float = 1e-8,
 	rho_max: float = 1e16,
 	w_threshold: float = 0.3,
+	skeleton_mask: np.ndarray | None = None,
 ) -> AlgorithmResult:
 	"""Run soft-prior-augmented NOTEARS on a pre-generated dataset.
 
@@ -354,6 +367,7 @@ def run_soft_prior_notears(
 		h_tol=h_tol,
 		rho_max=rho_max,
 		w_threshold=inner_threshold,
+		skeleton_mask=skeleton_mask,
 	)
 
 	estimated_adj = _weights_to_adjacency(

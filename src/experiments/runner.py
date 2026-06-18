@@ -40,6 +40,7 @@ from src.models.pc import run_pc
 from src.models.result import AlgorithmResult
 from src.models.soft_prior_ges import run_soft_prior_ges
 from src.models.soft_prior_notears import run_soft_prior_notears
+from src.models.two_stage_hybrid import run_two_stage_hybrid
 from src.utils.metrics import StructuralMetrics, compute_structural_metrics
 
 
@@ -47,7 +48,7 @@ from src.utils.metrics import StructuralMetrics, compute_structural_metrics
 # Experiment configuration
 # ---------------------------------------------------------------------------
 
-Algorithm = Literal["PC", "GES", "NOTEARS", "SoftPriorGES", "SoftPriorNOTEARS"]
+Algorithm = Literal["PC", "GES", "NOTEARS", "SoftPriorGES", "SoftPriorNOTEARS", "TwoStageHybrid"]
 DataMechanism = Literal["linear", "tanh", "quadratic", "cubic", "sachs"]
 GraphType = Literal["erdos_renyi", "scale_free", "degree_bounded"]
 
@@ -388,6 +389,20 @@ def _run_single_internal(
 				orient_from_weights=config.notears_orient_from_weights,
 				top_k_edges=config.notears_top_k_edges,
 			)
+		elif config.algorithm == "TwoStageHybrid":
+			result = run_two_stage_hybrid(
+				dataset, priors,
+				prior_scale=prior_scale,
+				present_penalty_scale=config.prior_present_penalty_scale,
+				absent_penalty_scale=config.prior_absent_penalty_scale,
+				lambda1=lambda1,
+				present_sharpness=config.notears_present_sharpness,
+				present_penalty_shape=config.notears_present_penalty_shape,  # type: ignore[arg-type]
+				prior_penalty_mode=config.notears_prior_penalty_mode,  # type: ignore[arg-type]
+				w_threshold=w_threshold,
+				orient_from_weights=config.notears_orient_from_weights,
+				top_k_edges=config.notears_top_k_edges,
+			)
 		else:
 			raise ValueError(f"Unknown algorithm: {config.algorithm!r}")
 
@@ -447,7 +462,7 @@ def _optimal_w_threshold(mechanism: str, algorithm: str) -> float:
 	- Tanh + SoftPriorNOTEARS: 0.1; Tanh + NOTEARS: 0.0
 	- Other nonlinear (quadratic, cubic): default to 0.0
 	"""
-	is_notears = algorithm in ("NOTEARS", "SoftPriorNOTEARS")
+	is_notears = algorithm in ("NOTEARS", "SoftPriorNOTEARS", "TwoStageHybrid")
 	if not is_notears:
 		return 0.3
 	mech = mechanism.lower()

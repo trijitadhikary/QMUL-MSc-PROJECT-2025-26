@@ -186,6 +186,8 @@ def _greedy_dag_search(
 	present_penalty_scale: float = 1.0,
 	absent_penalty_scale: float = 1.0,
 	prior_search_order: bool = False,
+	skip_absent_prior_edges: bool = False,
+	initial_adj: np.ndarray | None = None,
 ) -> np.ndarray:
 	"""Greedy hill-climbing maximising BIC − prior_scale · prior_penalty.
 
@@ -197,19 +199,29 @@ def _greedy_dag_search(
 	Stops when no single-edge operation improves the total score.
 
 	When ``prior_search_order=True``, the forward (ADD) phase is reordered:
-	present-prior edges are evaluated first, and absent-prior edges are
-	skipped entirely.  This biases the search toward adding known structure
-	before exploring uncertain territory.
+	present-prior edges are evaluated first and absent-prior edges are moved
+	to the end of the candidate list.
+
+	When ``skip_absent_prior_edges=True`` (only meaningful with
+	``prior_search_order=True``), absent-prior edges are skipped entirely
+	rather than just deprioritised.  This creates a stronger structural
+	constraint (used by the two-stage hybrid in its strictest variant).
+
+	When ``initial_adj`` is provided, the search starts from that adjacency
+	matrix instead of the empty graph.
 
 	The asymmetric scales let the user assign different penalty weights
 	for present vs. absent prior statements, which is especially useful
 	for directional priors (orientation mode).
 	"""
 	n, d = X.shape
-	adj = np.zeros((d, d), dtype=int)
+	if initial_adj is not None:
+		adj = initial_adj.copy()
+	else:
+		adj = np.zeros((d, d), dtype=int)
 
-	# Cache current local BIC scores.
-	local_scores = [_bic_local(X, j, []) for j in range(d)]
+	# Cache current local BIC scores (pre-loaded edges if initial_adj was given).
+	local_scores = np.array([_bic_local(X, j, list(np.where(adj[:, j] == 1)[0])) for j in range(d)])
 	current_penalty = _prior_penalty(adj, priors, present_penalty_scale, absent_penalty_scale)
 
 	# Build prior-guided edge sets if requested.
@@ -235,10 +247,12 @@ def _greedy_dag_search(
 			for j in range(d):
 				if i == j or adj[i, j] == 1:
 					continue
-				if prior_search_order and (i, j) in absent_prior_edges:
+				if prior_search_order and skip_absent_prior_edges and (i, j) in absent_prior_edges:
 					continue
 				if prior_search_order and (i, j) in present_prior_edges:
 					add_candidates.insert(0, (i, j))
+				elif prior_search_order and (i, j) in absent_prior_edges:
+					add_candidates.append((i, j))  # deprioritise
 				else:
 					add_candidates.append((i, j))
 
@@ -337,6 +351,25 @@ def _greedy_dag_search(
 # Public wrapper
 # ---------------------------------------------------------------------------
 
+def _build_initial_adj_from_priors(
+	d: int,
+	priors: PriorKnowledgeSet,
+) -> np.ndarray:
+	"""Build an initial adjacency matrix with present-prior edges pre-inserted.
+
+	Edges that would create cycles are silently skipped.  The result is used
+	by the two-stage hybrid (Stage 1) and by ``run_soft_prior_ges`` when
+	``force_present_prior_edges=True``.
+	"""
+	adj = np.zeros((d, d), dtype=int)
+	for stmt in priors.statements:
+		if stmt.edge_present and stmt.i != stmt.j:
+			adj[stmt.i, stmt.j] = 1
+			if not _is_acyclic(adj):
+				adj[stmt.i, stmt.j] = 0
+	return adj
+
+
 def run_soft_prior_ges(
 	dataset: SyntheticDataset,
 	priors: PriorKnowledgeSet,
@@ -344,6 +377,7 @@ def run_soft_prior_ges(
 	present_penalty_scale: float = 1.0,
 	absent_penalty_scale: float = 1.0,
 	prior_search_order: bool = False,
+	initial_adj: np.ndarray | None = None,
 ) -> AlgorithmResult:
 	"""Run soft-prior greedy score-based search on a pre-generated dataset.
 
@@ -391,6 +425,7 @@ def run_soft_prior_ges(
 		present_penalty_scale=present_penalty_scale,
 		absent_penalty_scale=absent_penalty_scale,
 		prior_search_order=prior_search_order,
+		initial_adj=initial_adj,
 	)
 
 	return AlgorithmResult(
