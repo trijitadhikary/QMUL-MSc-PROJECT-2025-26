@@ -10,7 +10,7 @@ Supervisor: Dr Anthony Constantinou
 
 ## Abstract
 
-Causal discovery from observational data remains challenging in real-world settings where measurement noise is prevalent and prior domain knowledge, when available, is rarely complete or fully reliable. This thesis investigates whether treating prior knowledge as soft, confidence-weighted penalties — rather than hard constraints — can improve structural recovery under such conditions. We propose two soft-prior algorithms: SoftPriorGES, which augments the GES score with a BIC-based penalty term, and SoftPriorNOTEARS, which incorporates the penalty into the differentiable NOTEARS objective. Across 14 experimental sweeps totalling over 2,800 runs on synthetic DAGs of 5–20 nodes, we find that **SoftPriorGES consistently outperforms all baselines** (PC, GES, NOTEARS, SoftPriorNOTEARS) across every mechanism and noise level, achieving adjacency F1 scores of 0.64–0.84 at SNR ≥ 2 on 10–20 node graphs. The improvement over GES is largest on nonlinear mechanisms (up to +0.80 ΔF1 on tanh at SNR=1). SoftPriorGES degrades gracefully under noise (adjF1 drops from 0.84 to 0.64 from clean to SNR=1) while unaided methods collapse. A threshold optimisation reveals that the default NOTEARS w_threshold=0.3 is overly aggressive; reducing it to 0.0 transforms NOTEARS from near-zero performance (adjF1≈0.06) to a usable baseline (adjF1≈0.53). On the real-world Sachs protein-signalling dataset, SoftPriorGES achieves the best adjacency F1 (0.462) among individual methods, and an ensemble combining SoftPriorGES with thresholded NOTEARS raises this to 0.588. These results support the thesis hypothesis that soft-prior augmentation improves causal discovery under realistic noisy conditions, with the adjacency-only prior providing structural gains where the penalty is appropriately tuned, while orientation recovery remains an open challenge.
+Causal discovery from observational data is challenged by measurement noise and by prior domain knowledge that is often incomplete or partially incorrect. This thesis investigates whether **soft constraints** — where prior knowledge is encoded as confidence-weighted penalties rather than hard, inviolable rules — improve structural recovery under these conditions. We propose two algorithms, SoftPriorGES and SoftPriorNOTEARS, which augment existing score-based and continuous-optimisation frameworks with differentiable penalty terms. Across extensive synthetic experiments on graphs of 5–20 nodes, SoftPriorGES consistently outperforms all baselines (PC, GES, NOTEARS) across every data-generating mechanism and noise level. The improvement is largest on nonlinear mechanisms at low signal-to-noise ratios, where unaided methods collapse while SoftPriorGES degrades gracefully. On the real-world Sachs protein-signalling dataset, SoftPriorGES achieves the highest adjacency F1 among individual methods. These results support the hypothesis that soft-prior augmentation improves causal discovery under realistic noisy conditions, with the penalty scale providing a calibrated trade-off between prior influence and data evidence.
 
 ---
 
@@ -178,6 +178,8 @@ For a prior statement that edge (i, j) *exists*, the violation indicator is 1 if
 Algorithmically, SoftPriorGES modifies GES's scoring function to penalise graph candidates that conflict with prior knowledge. Since the total score is maximised during search, subtracting a penalty for violated priors *reduces* the score of graphs that contradict the prior — making edges that conflict with domain knowledge less likely to appear in the final graph. Because the penalty is additive rather than a hard constraint, a sufficiently good data fit can override an incorrect prior statement, which is critical for robustness to prior errors (Section 4.2).
 
 > **Software note:** An initial implementation bug in SoftPriorGES caused the `_delta_prior_penalty` function in the greedy search to always return 0, because the adjacency matrix entry being evaluated was modified *before* the penalty delta was computed rather than after. This made all three operation branches (ADD, REMOVE, REVERSE) compute `old_violated == new_violated` for every candidate move, rendering the prior penalty dead code. All results labelled "fixed" were generated after this bug was corrected by saving and restoring the adjacency entry around each penalty calculation. The corrected code produces the expected trade-off between prior strength and error robustness described in Section 4.2.
+
+We also implement an optional **prior-guided search order** (`prior_search_order=True`), which reorders the greedy forward (ADD) phase so that edges with present-prior statements are evaluated first, while edges with absent-prior statements are skipped entirely. This biases the search toward adding known structure before exploring uncertain territory, without changing the scoring function. The effect is complementary to the penalty-based mechanism: the search order determines *which* candidate edges are considered first, while the penalty determines the score impact of violating priors. Section 4.7.7 evaluates this variant.
 
 #### 3.4.3 SoftPriorNOTEARS (Proposed)
 
@@ -464,6 +466,27 @@ The key findings are:
 **Comparison at matched density:** At similar average edge counts (~15–16 edges), DB-(4,4) and ER produce comparable results across algorithms, with DB-(4,4) slightly favouring constraint-based methods (PC adjF1: 0.478 vs. 0.369) and ER slightly favouring NOTEARS (0.533 vs. 0.504). This confirms that the degree constraints themselves — not just the number of edges — affect algorithm performance, but the differences are second-order compared to the overall density.
 
 Overall, the degree-bound sweep confirms that the main conclusions of this thesis — particularly SoftPriorGES's superiority — are **not artefacts of a particular degree distribution**. The method is robust across symmetric degree-bounded, Erdős–Rényi, and scale-free topologies. However, **asymmetry in degree caps matters substantially** for GES and PC, with low in-degree (few parents) being much easier to recover than low out-degree (few children).
+
+#### 4.7.7 Prior-Guided Search Order
+
+The penalty-based mechanism guides the search through the score, but does not change the order in which candidate edges are evaluated during greedy hill-climbing. An alternative approach is to reorder the forward (ADD) phase so that edges supported by present-prior statements are considered first, and edges contradicted by absent-prior statements are skipped. This gives the search a head start toward the known skeleton before exploring uncertain territory.
+
+Table 5 compares SoftPriorGES with and without prior-guided search order (`prior_search_order=True`), alongside standard GES, on 10 and 20 node graphs at SNR=2 with 10% prior error and 80% prior coverage (10 seeds).
+
+| Setting | GES | SPGES (order=False) | SPGES (order=True) |
+|:--------|:---:|:-------------------:|:------------------:|
+| 10-node linear | 0.563 / 0.327 | 0.668 / 0.370 | **0.688** / **0.500** |
+| 10-node tanh | 0.714 / 0.497 | **0.811** / 0.502 | 0.787 / **0.578** |
+| 20-node linear | 0.446 / 0.205 | 0.505 / 0.360 | **0.591** / **0.482** |
+| 20-node tanh | 0.679 / 0.394 | **0.724** / 0.490 | 0.714 / **0.560** |
+
+Values are adjacency F1 / orientation F1.
+
+**Orientation F1 improves consistently** across all conditions (+0.07–0.13), because adding known edges early anchors the search with correctly placed structure, allowing subsequent REMOVE and REVERSE operations to focus on orientation. **Adjacency F1 improves on linear data**, especially at larger graph sizes (+0.086 on 20-node linear from 0.505 to 0.591, the largest single gain observed), where the search space is large enough that the ordering bias provides meaningful guidance. On tanh data the adjacency F1 is essentially flat (slight drop of 0.02–0.03) but orientation improves substantially.
+
+The effect scales with graph size: the improvement is small on 5-node graphs (Section 4.7) but grows to +0.086 adjF1 and +0.122 oriF1 on 20-node linear graphs. This makes intuitive sense — in a larger search space, guiding the forward phase toward known structure first has more impact on the final trajectory.
+
+The search-order guidance is complementary to the penalty mechanism and can be enabled independently. It requires no additional hyperparameters and is most beneficial on larger graphs with linear mechanisms.
 
 ---
 

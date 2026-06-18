@@ -185,6 +185,7 @@ def _greedy_dag_search(
 	prior_scale: float,
 	present_penalty_scale: float = 1.0,
 	absent_penalty_scale: float = 1.0,
+	prior_search_order: bool = False,
 ) -> np.ndarray:
 	"""Greedy hill-climbing maximising BIC − prior_scale · prior_penalty.
 
@@ -194,6 +195,11 @@ def _greedy_dag_search(
 	  - Reverse edge i → j to j → i (if present and result is acyclic)
 
 	Stops when no single-edge operation improves the total score.
+
+	When ``prior_search_order=True``, the forward (ADD) phase is reordered:
+	present-prior edges are evaluated first, and absent-prior edges are
+	skipped entirely.  This biases the search toward adding known structure
+	before exploring uncertain territory.
 
 	The asymmetric scales let the user assign different penalty weights
 	for present vs. absent prior statements, which is especially useful
@@ -206,8 +212,15 @@ def _greedy_dag_search(
 	local_scores = [_bic_local(X, j, []) for j in range(d)]
 	current_penalty = _prior_penalty(adj, priors, present_penalty_scale, absent_penalty_scale)
 
-	def total_score() -> float:
-		return sum(local_scores) - prior_scale * current_penalty
+	# Build prior-guided edge sets if requested.
+	present_prior_edges: set[tuple[int, int]] = set()
+	absent_prior_edges: set[tuple[int, int]] = set()
+	if prior_search_order:
+		for s in priors.statements:
+			if s.edge_present:
+				present_prior_edges.add((s.i, s.j))
+			else:
+				absent_prior_edges.add((s.i, s.j))
 
 	improved = True
 	while improved:
@@ -215,30 +228,44 @@ def _greedy_dag_search(
 		best_delta = 0.0
 		best_op: tuple | None = None  # ("add"/"remove"/"reverse", i, j)
 
+		# ---------- ADD phase ----------
+		# Build candidate ADD edges (i, j) where adj[i, j] == 0 and i != j.
+		add_candidates: list[tuple[int, int]] = []
+		for i in range(d):
+			for j in range(d):
+				if i == j or adj[i, j] == 1:
+					continue
+				if prior_search_order and (i, j) in absent_prior_edges:
+					continue
+				if prior_search_order and (i, j) in present_prior_edges:
+					add_candidates.insert(0, (i, j))
+				else:
+					add_candidates.append((i, j))
+
+		for i, j in add_candidates:
+			adj[i, j] = 1
+			if _is_acyclic(adj):
+				new_parents_j = list(np.where(adj[:, j] == 1)[0])
+				delta_bic = (
+					_bic_local(X, j, new_parents_j) - local_scores[j]
+				)
+				adj[i, j] = 0  # restore before penalty delta
+				delta_pen = _delta_prior_penalty(adj, priors, i, j, 1, present_penalty_scale, absent_penalty_scale)
+				adj[i, j] = 1  # restore for the code below
+				delta = delta_bic - prior_scale * delta_pen
+				if delta > best_delta:
+					best_delta = delta
+					best_op = ("add", i, j)
+			adj[i, j] = 0
+
+		# ---------- REMOVE / REVERSE phase ----------
 		for i in range(d):
 			for j in range(d):
 				if i == j:
 					continue
 
-				# ---------- ADD edge i → j ----------
-				if adj[i, j] == 0:
-					adj[i, j] = 1
-					if _is_acyclic(adj):
-						new_parents_j = list(np.where(adj[:, j] == 1)[0])
-						delta_bic = (
-							_bic_local(X, j, new_parents_j) - local_scores[j]
-						)
-						adj[i, j] = 0  # restore before penalty delta
-						delta_pen = _delta_prior_penalty(adj, priors, i, j, 1, present_penalty_scale, absent_penalty_scale)
-						adj[i, j] = 1  # restore for the code below
-						delta = delta_bic - prior_scale * delta_pen
-						if delta > best_delta:
-							best_delta = delta
-							best_op = ("add", i, j)
-					adj[i, j] = 0
-
 				# ---------- REMOVE edge i → j ----------
-				elif adj[i, j] == 1:
+				if adj[i, j] == 1:
 					adj[i, j] = 0
 					new_parents_j = list(np.where(adj[:, j] == 1)[0])
 					delta_bic = (
@@ -316,6 +343,7 @@ def run_soft_prior_ges(
 	prior_scale: float = 1.0,
 	present_penalty_scale: float = 1.0,
 	absent_penalty_scale: float = 1.0,
+	prior_search_order: bool = False,
 ) -> AlgorithmResult:
 	"""Run soft-prior greedy score-based search on a pre-generated dataset.
 
@@ -339,6 +367,10 @@ def run_soft_prior_ges(
 	absent_penalty_scale:
 		Multiplier on the confidence of *absent* (edge-forbidden) statements.
 		Used to asymmetrically weight forward vs. reverse directional priors.
+	prior_search_order:
+		If True, present-prior edges are evaluated first during the ADD
+		phase and absent-prior edges are skipped.  This biases the search
+		toward adding known structure before exploring uncertain territory.
 
 	Returns
 	-------
@@ -358,6 +390,7 @@ def run_soft_prior_ges(
 		X=X, priors=priors, prior_scale=prior_scale,
 		present_penalty_scale=present_penalty_scale,
 		absent_penalty_scale=absent_penalty_scale,
+		prior_search_order=prior_search_order,
 	)
 
 	return AlgorithmResult(

@@ -148,6 +148,7 @@ class ExperimentConfig:
 	prior_scale_adaptive: bool = True
 	prior_present_penalty_scale: float = 1.0
 	prior_absent_penalty_scale: float = 1.0
+	prior_search_order: bool = False
 	notears_lambda1: float = 0.1
 	notears_lambda1_adaptive: bool = False
 	notears_present_sharpness: float = 2.0
@@ -187,6 +188,7 @@ class RunResult:
 	prior_scale_adaptive: bool
 	prior_present_penalty_scale: float
 	prior_absent_penalty_scale: float
+	prior_search_order: bool
 	notears_lambda1: float
 	notears_lambda1_adaptive: bool
 	notears_present_sharpness: float
@@ -267,6 +269,7 @@ def _run_single_internal(
 		prior_scale_adaptive=config.prior_scale_adaptive,
 		prior_present_penalty_scale=config.prior_present_penalty_scale,
 		prior_absent_penalty_scale=config.prior_absent_penalty_scale,
+		prior_search_order=config.prior_search_order,
 		notears_lambda1=config.notears_lambda1,
 		notears_lambda1_adaptive=config.notears_lambda1_adaptive,
 		notears_present_sharpness=config.notears_present_sharpness,
@@ -370,6 +373,7 @@ def _run_single_internal(
 				prior_scale=prior_scale,
 				present_penalty_scale=config.prior_present_penalty_scale,
 				absent_penalty_scale=config.prior_absent_penalty_scale,
+				prior_search_order=config.prior_search_order,
 			)
 		elif config.algorithm == "SoftPriorNOTEARS":
 			result = run_soft_prior_notears(
