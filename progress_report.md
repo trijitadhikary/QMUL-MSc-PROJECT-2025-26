@@ -79,9 +79,10 @@ SoftPriorNOTEARS supports additional configurable features:
   threshold-orient, adaptive-scale, and L1-scale sweeps, returning
   results as a pandas DataFrame.
 
-- **139 tests, all passing** (excluding 8 pre-existing GES failures in
+- **174 tests, all passing** (excluding 8 pre-existing GES failures in
   the upstream causallearn library) — covers generators, algorithms,
-  metrics, sweep builders, real-data loader, and the entry point.
+  metrics, sweep builders, real-data loader, entry point, and
+  degree/density graph settings.
 
 **Scaled Experiments (10--20 nodes)**
 
@@ -96,6 +97,8 @@ Four scaled sweeps have been implemented and run:
 
 - **Sample size sweep** --- 10 nodes × 4 sample sizes (100, 300, 1000,
   5000) × all 5 algorithms × SNR=2 × linear × 10 seeds.
+
+- **Noise impact sweep** --- 10 nodes, 5 algorithms × 4 SNR levels (clean, 2, 1, 0.5) × 10 seeds = 200 runs, with `analyze_noise_impact.py` exporting thesis-ready LaTeX tables.
 
 - **Degree distribution sweep** --- 10 nodes, degree-bounded topology with
   symmetric caps (2,2), (3,3), (4,4), (5,5) × all 5 algorithms × 10 seeds
@@ -384,4 +387,4 @@ All code is on GitHub: trijitadhikary/QMUL-MSc-PROJECT-2025-26
 
 **Final Status: COMPLETE**
 
-The project is finished. All 14 experiment sweeps (2,889 runs), 7 ablation studies, Sachs real-data validation, ensemble methods, and the thesis document have been completed and delivered.
+The project is finished. All 15 experiment sweeps (~3,089 runs), 7 ablation studies, Sachs real-data validation, ensemble methods, and the thesis document have been completed and delivered.
