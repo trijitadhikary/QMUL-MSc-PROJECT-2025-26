@@ -108,11 +108,11 @@ Investigation triggered by the prior-error invariance finding revealed that the 
 
 3. **Penalty shape uniquely matters (Section 4.7.1):** All four alternative shapes (1−exp, log(1+|w|), L1) produce empty graphs. Only the exponential decay works — a non-obvious design constraint.
 
-4. **GES on quadratic mechanism is invariant to noise (Section 4.1.2):** GES achieves exactly 0.348 adjF1 at clean, SNR=2, and SNR=1 on the quadratic mechanism. The same structure is found regardless of noise — genuinely unexplained and warrants deeper investigation.
+4. **Asymmetric degree caps produce dramatic swings (Section 4.7.6):** GES adjF1 ranges from 0.631 on DB-(1,4) to 0.390 on DB-(4,1) despite nearly identical edge counts (~7.5 edges). The asymmetry in degree caps matters more than the total number of edges for constraint-based and score-based methods, but SoftPriorGES remains invariant across all cap settings.
 
-5. **Asymmetric degree caps produce dramatic swings (Section 4.7.6):** GES adjF1 ranges from 0.631 on DB-(1,4) to 0.390 on DB-(4,1) despite nearly identical edge counts (~7.5 edges). The asymmetry in degree caps matters more than the total number of edges for constraint-based and score-based methods, but SoftPriorGES remains invariant across all cap settings.
+5. **PC overtakes GES at SNR=0.5 (Section 4.1.1):** Under extreme noise, the simplest baseline becomes the second-best method behind SoftPriorGES (adjF1 = 0.365 on linear), outperforming both GES and NOTEARS. This reverses the usual performance ranking and highlights an underexplored aspect of noise sensitivity.
 
-6. **PC overtakes GES at SNR=0.5 (Section 4.1.1):** Under extreme noise, the simplest baseline becomes the second-best method behind SoftPriorGES (adjF1 = 0.365 on linear), outperforming both GES and NOTEARS. This reverses the usual performance ranking and highlights an underexplored aspect of noise sensitivity.
+6. **GES on quadratic mechanism shows preliminary evidence of noise invariance (Section 4.1.2):** GES achieves 0.348 adjF1 at both clean and SNR=2, dropping only at SNR=1 (0.290). The stable performance across a four-fold SNR range (clean to 2) is suggestive but not conclusive given the 5-seed design on 5-node graphs, and warrants deeper investigation with more seeds and larger graphs.
 
 These findings collectively justify the sweep-based methodology: the most valuable insights came not from asking "do priors help?" but from systematically probing *how*, *when*, and *why* the mechanism succeeds or fails.
 

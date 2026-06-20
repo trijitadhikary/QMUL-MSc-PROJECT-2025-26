@@ -295,7 +295,7 @@ Orientation F1 tells a different story: SoftPriorNOTEARS with $w_{\text{threshol
 
 \subsection{Scaling Behaviour}
 
-\textbf{Graph size:} All algorithms degrade as nodes increase from 10 to 20 (Fig.~\ref{fig:scale}). The search space grows super-exponentially with node count, so a 20-node graph presents roughly $10^{50}$ possible DAGs. SoftPriorGES remains the strongest method at all sizes, dropping from adjF1~0.643 at 10 nodes to ~0.475 at 20 nodes on linear data. PC degrades fastest, losing 31\% over the same range, because conditional independence tests lose power as the conditioning sets grow. On $\tanh$, SoftPriorNOTEARS is close behind SoftPriorGES with more gradual degradation.
+\textbf{Graph size:} All algorithms degrade as nodes increase from 10 to 20 (Fig.~\ref{fig:scale}). The search space grows super-exponentially with node count, so a 20-node graph presents roughly $10^{50}$ possible DAGs. SoftPriorGES remains the strongest method at all sizes, dropping from adjF1~0.643 at 10 nodes to ~0.475 at 20 nodes on linear data. PC degrades more gracefully (adjF1 from 0.369 to 0.348, --6\%), while NOTEARS collapses nearly completely as the search space grows. On $\tanh$, SoftPriorNOTEARS is close behind SoftPriorGES with more gradual degradation.
 
 \begin{figure}[htbp]
 \centering
@@ -555,6 +555,6 @@ Two-stage hybrid & 10$\times$2$\times$4 & Matches SPGES adj; oriF1 gain on linea
 
 \subsection{Ensemble Results}
 
-Combining SoftPriorGES with NOTEARS top-$k$ edges via majority voting achieves the best cross-dataset performance: synthetic 10-node adjF1 = 0.656, Sachs adjF1 = 0.588, average 0.622 (+9\% over SoftPriorGES alone). The optimal $k$ (number of NOTEARS edges) was 10 for synthetic and 15 for Sachs, suggesting that the ensemble benefits from NOTEARS's recall without inheriting its sparsity problem. The voting mechanism acts as a conservative filter: edges must appear in both methods' outputs to survive, which naturally suppresses NOTEARS's false positives while retaining SoftPriorGES's precision.
+Combining SoftPriorGES with NOTEARS top-$k$ edges via majority voting achieves the best cross-dataset performance: synthetic 10-node adjF1 = 0.656, Sachs adjF1 = 0.588, average 0.622 (+13\% over SoftPriorGES alone). The optimal $k$ (number of NOTEARS edges) was 10 for synthetic and 15 for Sachs, suggesting that the ensemble benefits from NOTEARS's recall without inheriting its sparsity problem. The voting mechanism acts as a conservative filter: edges must appear in both methods' outputs to survive, which naturally suppresses NOTEARS's false positives while retaining SoftPriorGES's precision.
 
 \end{document}
