@@ -255,11 +255,13 @@ succeeds or fails.
   SoftPriorGES bug fix   Corrected dead-code penalty delta; all results
                          regenerated
 
-  Prior-guided search    New feature --- reorders GES ADD phase by prior
-  order                  support
+   Prior-guided search    New feature --- reorders GES ADD phase by prior
+   order                  support.  **Correction:** 120-run 10-seed scale
+                          sweep shows zero benefit (noise from earlier 3-seed
+                          result). Score function dominates search order.
 
   Two-stage hybrid       New algorithm --- GES skeleton + NOTEARS
-                        orientation
+                         orientation
 
   w_init_scale sweep     Tested prior-informed weight init for NOTEARS;
                          no benefit, reverted, documented
@@ -268,20 +270,57 @@ succeeds or fails.
                          suggestion). Correctness-proportional shows
                          +0.013 adjF1, -0.21 SHD.
 
-  Surprises paragraph    Added to Discussion calling out 6 non-obvious
-                         findings
+  Bayesian updating      Added `update_prior_confidences()` function and
+  (NOTEARS)              wired through NOTEARS. Sweep: **null result**
+                         (adjF1 0.5476 vs 0.5462, Δ ≤ 0.002).
 
-  Sachs ground-truth     Explicitly stated in both Methodology and
-  clarity                Results
+  Bayesian updating      Implemented for GES with multi-round
+  (GES)                  search+update. Sweep: **null result** (adjF1
+                         0.8792 identical across all eta values).
 
-  Abstract               Shortened and clarified
+  Active learning of     Bootstrap uncertainty + oracle-guided prior
+  priors                 selection. Sweep: **null result** (adjF1 0.8743
+                         identical, ceiling effect).
 
-  Figure fonts           All figures regenerated with serif font
-  -----------------------------------------------------------------------
+   Confidence penalty     Added ``"squared"`` / ``"neg_log"`` forms to
+   forms                  SoftPriorGES. Sweep: **null result** (linear
+                          remains best overall).
 
-All experiment scripts, results (3,389+ runs across 16 sweeps), and
+    Richer prior types     Added `"ancestor"` / `"temporal_order"` prior
+    (ancestor/temporal)    types to SoftPriorGES. Updated penalty function
+                           to use `check_violation` (path-level via transitive
+                           closure). Sweep: **null result** (edge priors
+                           remain best; temporal_order destroys orientation).
+                           Also fixed infinite-loop bug from score-tie
+                           oscillation with `_SCORE_TOLERANCE`.
+
+    Latent confounders     Added `generate_latent_confounder_data` (pure-root
+    experiment             latents, linear-Gaussian SEM). Sweep: **120 runs**
+                           — SoftPriorGES shows clean monotonic degradation
+                           (−30% adjF1) as latents increase; other algorithms
+                           are noise-dominated. First evidence that violated
+                           *assumptions* (not just param variation) degrade
+                           soft-prior performance.
+
+    Uncertainty-aware      Added bootstrap confidence estimator (PC on 50
+    SoftPriorGES           resamples → per-edge penalty_weight). Sweep:
+                           **90 runs** — **null result**: adjF1 neutral (+0.01),
+                           oriF1 collapses (−94%). Bootstrap too diffuse.
+
+    Surprises paragraph    Added to Discussion calling out 6 non-obvious
+                          findings
+
+   Sachs ground-truth     Explicitly stated in both Methodology and
+   clarity                Results
+
+   Abstract               Shortened and clarified
+
+   Figure fonts           All figures regenerated with serif font
+   -----------------------------------------------------------------------
+
+All experiment scripts, results (4,417+ runs across 22 sweeps), and
 thesis documents are available in the repository. The test suite passes
-174/174 tests.
+232/232 tests.
 
 Best,
 

@@ -121,6 +121,27 @@ def test_soft_prior_ges_asymmetric_scales_affect_penalty(small_adj):
 	assert p_no_absent < p_present_only + 1e-9
 
 
+def test_soft_prior_ges_bayesian_update_runs(dataset, perfect_priors):
+	"""Bayesian updating should run without error."""
+	result = run_soft_prior_ges(
+		dataset, perfect_priors, prior_scale=1.0,
+		bayesian_update_eta=0.2,
+		bayesian_update_rounds=2,
+	)
+	assert isinstance(result, AlgorithmResult)
+	assert result.estimated_adjacency.shape == dataset.adjacency.shape
+
+
+def test_soft_prior_ges_bayesian_update_zero_eta_same(dataset, perfect_priors):
+	"""bayesian_update_eta=0 should give same result as default (no updating)."""
+	r1 = run_soft_prior_ges(dataset, perfect_priors, prior_scale=1.0)
+	r2 = run_soft_prior_ges(
+		dataset, perfect_priors, prior_scale=1.0,
+		bayesian_update_eta=0.0,
+	)
+	np.testing.assert_array_equal(r1.estimated_adjacency, r2.estimated_adjacency)
+
+
 # ---------------------------------------------------------------------------
 # SoftPriorNOTEARS
 # ---------------------------------------------------------------------------
@@ -161,6 +182,41 @@ def test_soft_prior_notears_invalid_lambda_raises(dataset, perfect_priors):
 def test_soft_prior_notears_with_noisy_priors_runs(dataset, noisy_priors):
 	result = run_soft_prior_notears(dataset, noisy_priors, prior_scale=0.5)
 	assert isinstance(result, AlgorithmResult)
+
+
+def test_soft_prior_notears_bayesian_update_runs(dataset, perfect_priors):
+	"""Bayesian updating should run without error."""
+	result = run_soft_prior_notears(
+		dataset, perfect_priors, prior_scale=1.0,
+		bayesian_update_eta=0.2,
+		bayesian_update_threshold=0.1,
+		bayesian_update_freq=5,
+	)
+	assert isinstance(result, AlgorithmResult)
+	assert result.estimated_adjacency.shape == dataset.adjacency.shape
+
+
+def test_soft_prior_notears_bayesian_update_zero_eta_unchanged(dataset, perfect_priors):
+	"""bayesian_update_eta=0 should give same result as no bayesian update."""
+	r1 = run_soft_prior_notears(
+		dataset, perfect_priors, prior_scale=1.0,
+		bayesian_update_eta=0.0,
+	)
+	r2 = run_soft_prior_notears(
+		dataset, perfect_priors, prior_scale=1.0,
+		bayesian_update_eta=0.0,
+	)
+	np.testing.assert_array_equal(r1.estimated_adjacency, r2.estimated_adjacency)
+
+
+def test_soft_prior_notears_bayesian_update_invalid_eta_raises(dataset, perfect_priors):
+	with pytest.raises(ValueError, match="bayesian_update_eta"):
+		run_soft_prior_notears(dataset, perfect_priors, bayesian_update_eta=-1.0)
+
+
+def test_soft_prior_notears_bayesian_update_invalid_freq_raises(dataset, perfect_priors):
+	with pytest.raises(ValueError, match="bayesian_update_freq"):
+		run_soft_prior_notears(dataset, perfect_priors, bayesian_update_freq=0)
 
 
 def test_soft_prior_notears_absent_penalty_scale_accept(dataset, perfect_priors):

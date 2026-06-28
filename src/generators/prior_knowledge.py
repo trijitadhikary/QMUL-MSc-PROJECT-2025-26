@@ -6,23 +6,31 @@ simulate incomplete or unreliable domain knowledge.
 
 Each prior statement is a ``PriorStatement`` with fields::
 
-    (i, j, edge_present, confidence)
+    (i, j, prior_type, edge_present, confidence)
 
-where ``edge_present=True`` means the prior claims edge i→j exists, and
-``False`` means it claims the edge is absent.  ``confidence`` (λ_ij) is a
-float in (0, 1] that controls how strongly the statement penalises violations
-in the soft-prior scoring objective:
+The ``prior_type`` determines the kind of constraint:
+
+* ``"edge"`` (default) — claims edge i→j exists (``edge_present=True``)
+  or is absent (``edge_present=False``).  The violation check is a direct
+  lookup of the adjacency entry ``adj[i, j]``.
+* ``"ancestor"`` — claims node *i* is an **ancestor** of node *j* (there
+  exists a directed path from i to j).  Violated when no such path exists.
+* ``"temporal_order"`` — claims node *i* occurs **before** node *j*
+  (i precedes j temporally, meaning j is **not** an ancestor of i).
+  Violated when there is a directed path from j to i.
+
+``confidence`` (λ_ij) is a float in (0, 1] that controls how strongly the
+statement penalises violations in the soft-prior scoring objective::
 
     S_total(G|D) = S(G|D) + Σ_{(i,j)∈P} λ_ij · penalty_ij(G)
 
-Two prior modes are supported:
+Two edge-level prior modes are supported:
 
-* ``"adjacency"`` (default) — samples statements from all directed pairs
-  (i≠j), covering both present and absent edges according to *coverage*.
+* ``"adjacency"`` (default) — samples edge statements from all directed
+  pairs (i≠j), covering both present and absent edges according to *coverage*.
 * ``"orientation"`` — for each true edge i→j, generates a *pair* of
-  statements: one claiming i→j is **present** and one claiming j→i is
-  **absent**, providing direct directional signal.  This mode only
-  considers pairs that correspond to true edges.
+  edge statements: one claiming i→j is **present** and one claiming j→i
+  is **absent**, providing direct directional signal.
 """
 
 from __future__ import annotations
@@ -34,32 +42,54 @@ import numpy as np
 
 
 # ---------------------------------------------------------------------------
+# Types
+# ---------------------------------------------------------------------------
+
+PriorType = Literal["edge", "ancestor", "temporal_order"]
+"""The kind of constraint a prior statement encodes.
+
+- ``"edge"`` — claims about a single directed edge (present or absent).
+- ``"ancestor"`` — claims node *i* is an ancestor of node *j*.
+- ``"temporal_order"`` — claims node *i* precedes node *j* (j is not an
+  ancestor of i).
+"""
+
+
+# ---------------------------------------------------------------------------
 # Data structures
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
 class PriorStatement:
-	"""A single prior belief about one directed edge.
+	"""A single prior belief.
+
+	For ``prior_type="edge"`` (default), the belief is about one directed
+	edge i→j.  For ``prior_type="ancestor"`` it is a path-level claim,
+	and for ``prior_type="temporal_order"`` it is an ordering constraint.
 
 	Attributes
 	----------
 	i, j:
-		Node indices.  The statement concerns the directed edge i → j.
+		Node indices.
+	prior_type:
+		Type of constraint (``"edge"``, ``"ancestor"``,
+		``"temporal_order"``).
 	edge_present:
-		``True``  — prior claims edge i→j **exists**.
-		``False`` — prior claims edge i→j is **absent**.
+		Only meaningful for ``prior_type="edge"``.
+		``True`` means edge i→j is claimed **present**;
+		``False`` means it is claimed **absent**.
 	confidence:
 		λ_ij ∈ (0, 1].  Higher values impose a stronger penalty on graphs
 		that violate this statement.
 	penalty_weight:
-		Per-edge scale α_ij that replaces the global ``prior_scale`` when
-		``use_confidence_as_scale=True`` in model calls.  Default 1.0 is
-		effectively neutral (no per-edge modulation).
+		Per-statement scale α_ij that replaces the global ``prior_scale``
+		when ``use_confidence_as_scale=True`` in model calls.
 	"""
 	i: int
 	j: int
-	edge_present: bool
-	confidence: float
+	prior_type: PriorType = "edge"
+	edge_present: bool = True
+	confidence: float = 0.9
 	penalty_weight: float = 1.0
 
 
@@ -94,22 +124,92 @@ class PriorKnowledgeSet:
 	def as_confidence_matrix(self) -> np.ndarray:
 		"""Return an (n, n) float matrix of confidence weights.
 
-		Entry [i, j] > 0 means there is a prior statement about edge i→j.
-		The sign encodes direction: positive = edge claimed present,
-		negative = edge claimed absent.  Zero means no prior for that pair.
+		Entry [i, j] > 0 means there is a prior statement about edge i→j
+		or an ancestor/ordering constraint involving (i, j).
+		The sign encodes direction: positive = edge/path claimed present,
+		negative = edge/path claimed absent.  Zero means no prior for that pair.
+		Only ``"edge"``-type statements are signed; non-edge types are encoded
+		as positive confidence (ancestor/temporal = structural claim).
 		"""
 		mat = np.zeros((self.n_nodes, self.n_nodes), dtype=float)
 		for s in self.statements:
-			mat[s.i, s.j] = s.confidence if s.edge_present else -s.confidence
+			if s.prior_type == "edge":
+				mat[s.i, s.j] = s.confidence if s.edge_present else -s.confidence
+			elif s.prior_type in ("ancestor", "temporal_order"):
+				mat[s.i, s.j] = s.confidence
 		return mat
 
 	def present_statements(self) -> list[PriorStatement]:
-		"""Statements that claim an edge *exists*."""
-		return [s for s in self.statements if s.edge_present]
+		"""Edge-type statements that claim an edge *exists*."""
+		return [s for s in self.statements if s.prior_type == "edge" and s.edge_present]
 
 	def absent_statements(self) -> list[PriorStatement]:
-		"""Statements that claim an edge is *absent*."""
-		return [s for s in self.statements if not s.edge_present]
+		"""Edge-type statements that claim an edge is *absent*."""
+		return [s for s in self.statements if s.prior_type == "edge" and not s.edge_present]
+
+	def has_rich_priors(self) -> bool:
+		"""Whether the set includes non-edge (ancestor/temporal) priors."""
+		return any(s.prior_type in ("ancestor", "temporal_order") for s in self.statements)
+
+
+# ---------------------------------------------------------------------------
+# Reachability and violation checking
+# ---------------------------------------------------------------------------
+
+def compute_reachability(adj: np.ndarray) -> np.ndarray:
+	"""Transitive closure (reachability) of a binary adjacency matrix.
+
+	Uses Floyd-Warshall.  ``reach[i, j] == 1`` iff there is a directed
+	path from i to j in the graph represented by ``adj``.
+	"""
+	n = adj.shape[0]
+	reach = adj.astype(bool, copy=True)
+	np.fill_diagonal(reach, True)
+	for k in range(n):
+		reach_k = reach[k, :]
+		for i in range(n):
+			if reach[i, k]:
+				reach[i, :] |= reach_k
+	return reach.astype(int)
+
+
+def check_violation(adj: np.ndarray, statement: PriorStatement,
+					reachability: np.ndarray | None = None) -> bool:
+	"""Check whether the given DAG violates a prior statement.
+
+	Parameters
+	----------
+	adj:
+		Binary adjacency matrix of the estimated graph.
+	statement:
+		Prior statement to check.
+	reachability:
+		Pre-computed transitive closure (see ``compute_reachability``).
+		If ``None``, it is computed on the fly (only needed for
+		``"ancestor"`` and ``"temporal_order"`` types).
+
+	Returns
+	-------
+	bool
+		``True`` if the graph violates the statement.
+	"""
+	if statement.prior_type == "edge":
+		present = bool(adj[statement.i, statement.j])
+		return bool(present != statement.edge_present)
+
+	# Non-edge priors need the transitive closure.
+	if reachability is None:
+		reachability = compute_reachability(adj)
+
+	if statement.prior_type == "ancestor":
+		# violated when i is NOT an ancestor of j
+		return bool(reachability[statement.i, statement.j] == 0)
+
+	if statement.prior_type == "temporal_order":
+		# violated when j IS an ancestor of i (reverse path exists)
+		return bool(reachability[statement.j, statement.i] == 1)
+
+	raise ValueError(f"Unknown prior_type: {statement.prior_type!r}")
 
 
 # ---------------------------------------------------------------------------
@@ -183,6 +283,87 @@ def _compute_penalty_weights(
 # Main generator
 # ---------------------------------------------------------------------------
 
+_bayes_update_counter = [0]
+
+AgreementMode = Literal["binary", "continuous"]
+
+def update_prior_confidences(
+	priors: PriorKnowledgeSet,
+	W: np.ndarray,
+	eta: float = 0.2,
+	agreement_mode: AgreementMode = "continuous",
+	agreement_threshold: float = 0.1,
+	confidence_min: float = 0.05,
+	confidence_max: float = 1.0,
+) -> PriorKnowledgeSet:
+	"""Bayesian update of prior confidences based on current NOTEARS weights.
+
+	For each prior statement, computes an *agreement* score ∈ [0, 1]
+	reflecting how well the current weight matrix supports the statement,
+	then adjusts confidence:
+
+	    λ_new = clip(λ · exp(η · (agreement − 0.5)), λ_min, λ_max)
+
+	Two agreement modes are available:
+
+	**``"binary"``** (original):
+	- Present edge prior: agreement = 1 if ``|W[i,j]| > agreement_threshold``.
+	- Absent edge prior:  agreement = 1 if ``|W[i,j]| < agreement_threshold``.
+
+	**``"continuous"``** (recommended):
+	- Present edge prior: agreement = ``|W[i,j]| / max(|W|)``.
+	- Absent edge prior:  agreement = ``1 − |W[i,j]| / max(|W|)``.
+
+	The continuous mode is more robust because it reacts to the *relative*
+	strength of each edge compared to others, avoiding the problem that all
+	weights are small early in optimisation.
+
+	Parameters
+	----------
+	priors:
+		Current prior knowledge set.
+	W:
+		Current NOTEARS weight matrix.
+	eta:
+		Learning rate — larger values produce faster confidence adjustments.
+		0.0 means no update (identity).
+	agreement_mode:
+		``"binary"`` — uses a fixed absolute threshold.
+		``"continuous"`` — uses relative weight magnitude (default).
+	agreement_threshold:
+		Weight magnitude threshold (only used in ``"binary"`` mode).
+	confidence_min, confidence_max:
+		Bounds for the updated confidence values.
+	"""
+	max_w = np.max(np.abs(W)) if W.size > 0 else 0.0
+	new_statements: list[PriorStatement] = []
+	for s in priors.statements:
+		w_abs = abs(W[s.i, s.j])
+		if agreement_mode == "binary":
+			if s.edge_present:
+				agreement = 1.0 if w_abs > agreement_threshold else 0.0
+			else:
+				agreement = 1.0 if w_abs < agreement_threshold else 0.0
+		else:
+			norm = w_abs / max_w if max_w > 1e-12 else 0.0
+			agreement = norm if s.edge_present else 1.0 - norm
+		new_conf = s.confidence * np.exp(eta * (agreement - 0.5))
+		new_conf = float(np.clip(new_conf, confidence_min, confidence_max))
+		new_statements.append(PriorStatement(
+			i=s.i, j=s.j, prior_type=s.prior_type,
+			edge_present=s.edge_present,
+			confidence=new_conf,
+			penalty_weight=s.penalty_weight,
+		))
+	return PriorKnowledgeSet(
+		statements=new_statements,
+		n_nodes=priors.n_nodes,
+		error_rate=priors.error_rate,
+		coverage=priors.coverage,
+		prior_mode=priors.prior_mode,
+	)
+
+
 def generate_prior_knowledge(
 	adjacency: np.ndarray,
 	coverage: float = 1.0,
@@ -191,6 +372,7 @@ def generate_prior_knowledge(
 	confidence_scheme: ConfidenceScheme = "fixed",
 	fixed_confidence: float = 0.9,
 	prior_mode: PriorMode = "adjacency",
+	prior_type: PriorType = "edge",
 	per_edge_scale_scheme: PerEdgeScaleScheme | None = None,
 	seed: int = 0,
 ) -> PriorKnowledgeSet:
@@ -202,19 +384,22 @@ def generate_prior_knowledge(
 		Square binary (0/1) integer array of shape (n, n).  Entry [i, j] = 1
 		means there is a true edge i→j.  Must be a DAG (acyclic).
 	coverage:
-		Fraction of pairs to cover.  Interpretation depends on ``prior_mode``:
-
-		* ``"adjacency"`` — fraction of all directed pairs (i≠j).
-		* ``"orientation"`` — fraction of true edges.
-
-		Must be in (0, 1].
+		Fraction of pairs to cover.  For ``prior_type="edge"`` this is the
+		fraction of all directed pairs (i≠j) in ``"adjacency"`` mode or
+		fraction of true edges in ``"orientation"`` mode.  For
+		``prior_type="ancestor"`` or ``"temporal_order"`` it is the fraction
+		of all unordered pairs (i<j).  Must be in (0, 1].
 	error_rate:
-		Fraction of generated statements that are deliberately flipped
-		(``edge_present`` is negated) to simulate incorrect prior knowledge.
+		Fraction of generated statements that are deliberately corrupted.
+		For edge priors, ``edge_present`` is negated.  For ancestor priors,
+		a true ancestor relationship is flipped to "not an ancestor"
+		(and vice versa for false claims).  For temporal ordering priors,
+		the existence of a reverse path is similarly flipped.
 		Must be in [0, 1).
 	include_absent_edges:
-		Only used in ``"adjacency"`` mode.  If ``True``, statements about
-		edges that are truly absent are included (subject to *coverage*).
+		Only used when ``prior_type="edge"`` in ``"adjacency"`` mode.
+		If ``True``, statements about edges that are truly absent are
+		included (subject to coverage).
 	confidence_scheme:
 		How confidence weights λ_ij are assigned:
 
@@ -226,13 +411,14 @@ def generate_prior_knowledge(
 		Confidence value used when ``confidence_scheme="fixed"``.
 		Must be in (0, 1].
 	prior_mode:
+		Only meaningful when ``prior_type="edge"``.
 		``"adjacency"`` (default) or ``"orientation"``.
+	prior_type:
+		Type of prior constraint to generate:
 
-		* **"adjacency"** — samples from all directed pairs (i≠j) according
-		  to *coverage*, preserving ground-truth edge presence/absence.
-		* **"orientation"** — for each sampled true edge i→j, generates
-		  *two* statements: ``(i,j, present=True)`` and ``(j,i, present=False)``.
-		  This directly encodes directional signal.
+		* ``"edge"`` (default) — edge-level present/absent statements.
+		* ``"ancestor"`` — ancestor-relationship statements.
+		* ``"temporal_order"`` — temporal-precedence statements.
 	per_edge_scale_scheme:
 		How per-edge penalty weights α_ij are computed (replaces global
 		``prior_scale`` in models when ``use_confidence_as_scale=True``):
@@ -270,6 +456,10 @@ def generate_prior_knowledge(
 		raise ValueError("confidence_scheme must be 'fixed', 'uniform_random', or 'tiered'.")
 	if prior_mode not in ("adjacency", "orientation"):
 		raise ValueError("prior_mode must be 'adjacency' or 'orientation'.")
+	if prior_type not in ("edge", "ancestor", "temporal_order"):
+		raise ValueError("prior_type must be 'edge', 'ancestor', or 'temporal_order'.")
+	if prior_type in ("ancestor", "temporal_order") and prior_mode != "adjacency":
+		raise ValueError(f"prior_mode must be 'adjacency' for prior_type='{prior_type}'.")
 	if per_edge_scale_scheme is not None and per_edge_scale_scheme not in (
 		"random", "uniform", "correctness_proportional"
 	):
@@ -279,6 +469,93 @@ def generate_prior_knowledge(
 		)
 
 	rng = np.random.default_rng(seed)
+
+	# ------------------------------------------------------------------
+	# Rich prior types: ancestor and temporal_order
+	# These are path-level or ordering constraints that apply to all
+	# ordered pairs (i,j) with i != j.
+	# ------------------------------------------------------------------
+	if prior_type in ("ancestor", "temporal_order"):
+		reach = compute_reachability(adjacency)
+		n = adjacency.shape[0]
+		all_pairs = [(i, j) for i in range(n) for j in range(n) if i != j]
+
+		# Determine which pairs are "correct" (match the true graph)
+		# and which are "incorrect" for the given prior type.
+		if prior_type == "ancestor":
+			correct_pairs = [(i, j) for i, j in all_pairs if reach[i, j] == 1]
+			incorrect_pairs = [(i, j) for i, j in all_pairs if reach[i, j] == 0]
+		else:  # temporal_order: i precedes j => j is NOT ancestor of i
+			correct_pairs = [(i, j) for i, j in all_pairs if reach[j, i] == 0]
+			incorrect_pairs = [(i, j) for i, j in all_pairs if reach[j, i] == 1]
+
+		if len(correct_pairs) == 0:
+			return PriorKnowledgeSet(
+				statements=[], n_nodes=n, error_rate=error_rate,
+				coverage=0.0, prior_mode=prior_mode,
+			)
+
+		total = len(correct_pairs) + (len(incorrect_pairs) if error_rate > 0 else 0)
+		n_to_select = max(1, round(coverage * n * (n - 1)))
+		n_to_select = min(n_to_select, total)
+
+		# Decide how many to take from correct vs incorrect.
+		n_correct = max(1, round(n_to_select * (1 - error_rate)))
+		n_incorrect = n_to_select - n_correct
+
+		selected_ids: list[tuple[int, int]] = []
+		if n_correct > 0 and len(correct_pairs) > 0:
+			idx = rng.choice(len(correct_pairs), size=min(n_correct, len(correct_pairs)), replace=False)
+			selected_ids.extend([correct_pairs[k] for k in idx])
+		if n_incorrect > 0 and len(incorrect_pairs) > 0:
+			idx = rng.choice(len(incorrect_pairs), size=min(n_incorrect, len(incorrect_pairs)), replace=False)
+			selected_ids.extend([incorrect_pairs[k] for k in idx])
+
+		rng.shuffle(selected_ids)
+		n_selected = len(selected_ids)
+
+		confidences = _assign_confidences(
+			n_statements=n_selected,
+			scheme=confidence_scheme,
+			fixed_confidence=fixed_confidence,
+			rng=rng,
+		)
+
+		if per_edge_scale_scheme is not None:
+			# For rich priors, "correct" means the statement matches the
+			# true graph for the given prior_type.
+			is_correct = [
+				(i, j) in correct_pairs for i, j in selected_ids
+			]
+			penalty_weights = _compute_penalty_weights(
+				n_statements=n_selected,
+				scheme=per_edge_scale_scheme,
+				confidences=confidences,
+				is_correct=np.array(is_correct, dtype=bool),
+				rng=rng,
+			)
+		else:
+			penalty_weights = confidences
+
+		statements = [
+			PriorStatement(
+				i=i, j=j, prior_type=prior_type,
+				edge_present=False,  # unused for rich types
+				confidence=float(conf),
+				penalty_weight=float(pw),
+			)
+			for (i, j), conf, pw in zip(selected_ids, confidences, penalty_weights)
+		]
+
+		actual_coverage = n_selected / (n * (n - 1))
+
+		return PriorKnowledgeSet(
+			statements=statements,
+			n_nodes=n,
+			error_rate=error_rate,
+			coverage=actual_coverage,
+			prior_mode=prior_mode,
+		)
 
 	# ------------------------------------------------------------------
 	# Orientation mode: for each true edge i→j, emit a directional pair
@@ -338,7 +615,7 @@ def generate_prior_knowledge(
 			penalty_weights = confidences  # penalty_weight=confidence acts as neutral 1.0
 
 		statements: list[PriorStatement] = [
-			PriorStatement(i=i, j=j, edge_present=bool(ep), confidence=float(conf), penalty_weight=float(pw))
+			PriorStatement(i=i, j=j, prior_type="edge", edge_present=bool(ep), confidence=float(conf), penalty_weight=float(pw))
 			for (i, j, _), ep, conf, pw in zip(paired_stmts, edge_present_flags, confidences, penalty_weights)
 		]
 
@@ -410,8 +687,7 @@ def generate_prior_knowledge(
 
 	statements = [
 		PriorStatement(
-			i=i,
-			j=j,
+			i=i, j=j, prior_type="edge",
 			edge_present=bool(ep),
 			confidence=float(conf),
 			penalty_weight=float(pw),

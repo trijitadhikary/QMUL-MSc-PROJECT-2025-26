@@ -30,9 +30,11 @@ if __package__ in {None, ""}:
 import numpy as np
 import pandas as pd
 
+from src.generators.latent_confounders import generate_latent_confounder_data
 from src.generators.linear_gaussian import generate_linear_gaussian_dag_data, inject_noise
+from src.models.bootstrap_confidence import estimate_bootstrap_confidences
 from src.generators.nonlinear_gaussian import generate_nonlinear_dag_data
-from src.generators.prior_knowledge import PriorKnowledgeSet, generate_prior_knowledge
+from src.generators.prior_knowledge import PriorKnowledgeSet, PriorStatement, generate_prior_knowledge
 from src.generators.real_data import load_sachs_dataset
 from src.models.ges import run_ges
 from src.models.notears import run_notears
@@ -76,6 +78,14 @@ class ExperimentConfig:
 		Maximum out-degree per node (only for ``graph_type="degree_bounded"``).
 	mechanism:
 		Data-generating mechanism: ``"linear"`` or a nonlinear variant.
+	n_latent:
+		Number of latent (hidden) confounders.  0 (default) means standard
+		causal-sufficient data.  When > 0, ``latent_edge_prob`` controls
+		the confounding strength.
+	latent_edge_prob:
+		Probability of an edge from each latent node to each observed node
+		(clamped to at least 2 edges per latent).  Only used when
+		``n_latent > 0``.
 	snr:
 		Signal-to-noise ratio for noise injection.  ``None`` means no noise
 		is added beyond the generator's internal noise.
@@ -100,6 +110,13 @@ class ExperimentConfig:
 		If ``True``, pass ``use_confidence_as_scale=True`` to soft-prior
 		models, making them use per-edge ``s.penalty_weight`` instead of
 		``prior_scale × s.confidence``.
+	use_bootstrap_confidence:
+		If ``True``, override each prior statement's ``penalty_weight`` with
+		its bootstrap frequency (frequency across PC runs on resampled data).
+		Automatically sets ``use_confidence_as_scale=True`` at runtime.
+	bootstrap_n_resamples:
+		Number of bootstrap resamples for confidence estimation.  Only used
+		when ``use_bootstrap_confidence=True``.
 	prior_scale:
 		Global multiplier for the prior penalty (soft-prior methods only).
 		Ignored when *prior_scale_adaptive* is ``True`` or when
@@ -136,6 +153,21 @@ class ExperimentConfig:
 	notears_top_k_edges:
 		If set, keep the *k* edges with largest absolute weight (NOTEARS
 		methods only).  Overrides ``notears_w_threshold``.
+	confidence_penalty_form:
+		How the effective penalty weight maps to prior penalty contribution
+		for SoftPriorGES: ``"linear"`` (default), ``"squared"``, or
+		``"neg_log"``.
+	bayesian_update_eta:
+		Learning rate for Bayesian confidence updating.  0.0 (default)
+		disables updating.  Affects NOTEARS-based and GES-based algorithms.
+	bayesian_update_threshold:
+		Weight magnitude threshold for agreement signal in Bayesian updating.
+	bayesian_update_freq:
+		Update confidences every N outer epochs (NOTEARS only).
+	bayesian_update_rounds:
+		Number of greedy-search + confidence-update rounds (GES only).
+	bayesian_confidence_min, bayesian_confidence_max:
+		Bounds for Bayesian-updated confidence values.
 	dag_seed:
 		Seed for DAG and data generation.
 	prior_seed:
@@ -148,6 +180,8 @@ class ExperimentConfig:
 	max_in_degree: int | None = None
 	max_out_degree: int | None = None
 	mechanism: DataMechanism = "linear"
+	n_latent: int = 0
+	latent_edge_prob: float = 0.4
 	snr: float | None = None
 	algorithm: Algorithm = "PC"
 	prior_mode: str = "adjacency"
@@ -156,11 +190,14 @@ class ExperimentConfig:
 	prior_confidence_scheme: str = "fixed"
 	prior_per_edge_scale_scheme: str | None = None
 	use_confidence_as_scale: bool = False
+	use_bootstrap_confidence: bool = False
+	bootstrap_n_resamples: int = 50
 	prior_scale: float = 1.0
 	prior_scale_adaptive: bool = True
 	prior_present_penalty_scale: float = 1.0
 	prior_absent_penalty_scale: float = 1.0
 	prior_search_order: bool = False
+	confidence_penalty_form: str = "linear"
 	notears_lambda1: float = 0.1
 	notears_lambda1_adaptive: bool = False
 	notears_present_sharpness: float = 2.0
@@ -170,6 +207,13 @@ class ExperimentConfig:
 	notears_auto_w_threshold: bool = True
 	notears_orient_from_weights: bool = False
 	notears_top_k_edges: int | None = None
+	bayesian_update_eta: float = 0.0
+	bayesian_update_threshold: float = 0.1
+	bayesian_update_freq: int = 5
+	bayesian_update_rounds: int = 2
+	bayesian_confidence_min: float = 0.05
+	bayesian_confidence_max: float = 1.0
+	prior_type: str = "edge"
 	dag_seed: int = 7
 	prior_seed: int = 0
 
@@ -190,6 +234,8 @@ class RunResult:
 	n_nodes: int
 	edge_prob: float
 	mechanism: str
+	n_latent: int
+	latent_edge_prob: float
 	snr: float | None
 	algorithm: str
 	prior_mode: str
@@ -198,11 +244,15 @@ class RunResult:
 	prior_confidence_scheme: str
 	prior_per_edge_scale_scheme: str | None
 	use_confidence_as_scale: bool
+	use_bootstrap_confidence: bool
+	bootstrap_n_resamples: int
 	prior_scale: float
 	prior_scale_adaptive: bool
 	prior_present_penalty_scale: float
 	prior_absent_penalty_scale: float
 	prior_search_order: bool
+	confidence_penalty_form: str
+	prior_type: str
 	notears_lambda1: float
 	notears_lambda1_adaptive: bool
 	notears_present_sharpness: float
@@ -213,6 +263,12 @@ class RunResult:
 	notears_orient_from_weights: bool
 	graph_type: str
 	notears_top_k_edges: int | None
+	bayesian_update_eta: float
+	bayesian_update_threshold: float
+	bayesian_update_freq: int
+	bayesian_update_rounds: int
+	bayesian_confidence_min: float
+	bayesian_confidence_max: float
 	dag_seed: int
 	prior_seed: int
 	max_in_degree: int | None = None
@@ -273,6 +329,8 @@ def _run_single_internal(
 		max_in_degree=config.max_in_degree,
 		max_out_degree=config.max_out_degree,
 		mechanism=config.mechanism,
+		n_latent=config.n_latent,
+		latent_edge_prob=config.latent_edge_prob,
 		snr=config.snr,
 		algorithm=config.algorithm,
 		prior_mode=config.prior_mode,
@@ -281,11 +339,15 @@ def _run_single_internal(
 		prior_confidence_scheme=config.prior_confidence_scheme,
 		prior_per_edge_scale_scheme=config.prior_per_edge_scale_scheme,
 		use_confidence_as_scale=config.use_confidence_as_scale,
+		use_bootstrap_confidence=config.use_bootstrap_confidence,
+		bootstrap_n_resamples=config.bootstrap_n_resamples,
 		prior_scale=config.prior_scale,
 		prior_scale_adaptive=config.prior_scale_adaptive,
 		prior_present_penalty_scale=config.prior_present_penalty_scale,
 		prior_absent_penalty_scale=config.prior_absent_penalty_scale,
 		prior_search_order=config.prior_search_order,
+		confidence_penalty_form=config.confidence_penalty_form,
+		prior_type=config.prior_type,
 		notears_lambda1=config.notears_lambda1,
 		notears_lambda1_adaptive=config.notears_lambda1_adaptive,
 		notears_present_sharpness=config.notears_present_sharpness,
@@ -295,13 +357,28 @@ def _run_single_internal(
 		notears_auto_w_threshold=config.notears_auto_w_threshold,
 		notears_orient_from_weights=config.notears_orient_from_weights,
 		notears_top_k_edges=config.notears_top_k_edges,
+		bayesian_update_eta=config.bayesian_update_eta,
+		bayesian_update_threshold=config.bayesian_update_threshold,
+		bayesian_update_freq=config.bayesian_update_freq,
+		bayesian_update_rounds=config.bayesian_update_rounds,
+		bayesian_confidence_min=config.bayesian_confidence_min,
+		bayesian_confidence_max=config.bayesian_confidence_max,
 		dag_seed=config.dag_seed,
 		prior_seed=config.prior_seed,
 	)
 
 	try:
 		# 1. Generate / load data
-		if config.mechanism == "sachs":
+		if config.n_latent > 0:
+			dataset = generate_latent_confounder_data(
+				n_samples=config.n_samples,
+				n_observed=config.n_nodes,
+				n_latent=config.n_latent,
+				obs_edge_prob=config.edge_prob,
+				latent_edge_prob=config.latent_edge_prob,
+				seed=config.dag_seed,
+			)
+		elif config.mechanism == "sachs":
 			dataset = load_sachs_dataset(
 				n_samples=config.n_samples,
 			)
@@ -343,15 +420,49 @@ def _run_single_internal(
 
 		# 3. Generate priors (needed for soft-prior methods; generated anyway
 		#    so the same prior seed is used consistently across algorithms)
+		# For rich prior types (ancestor/temporal_order), override prior_mode.
+		_prior_mode = config.prior_mode
+		if config.prior_type in ("ancestor", "temporal_order"):
+			_prior_mode = "adjacency"
 		priors: PriorKnowledgeSet = generate_prior_knowledge(
 			dataset.adjacency,
 			coverage=config.prior_coverage,
 			error_rate=config.prior_error_rate,
 			confidence_scheme=config.prior_confidence_scheme,  # type: ignore[arg-type]
-			prior_mode=config.prior_mode,  # type: ignore[arg-type]
+			prior_mode=_prior_mode,  # type: ignore[arg-type]
+			prior_type=config.prior_type,  # type: ignore[arg-type]
 			per_edge_scale_scheme=config.prior_per_edge_scale_scheme,  # type: ignore[arg-type]
 			seed=config.prior_seed,
 		)
+
+		# 3b. Bootstrap confidence override: replace penalty_weights with
+		#     bootstrap-estimated edge frequencies.
+		#     This forces use_confidence_as_scale=True at runtime so that the
+		#     per-edge weights are used directly as the effective penalty scale.
+		_use_confidence_as_scale = config.use_confidence_as_scale
+		if config.use_bootstrap_confidence:
+			boot_conf = estimate_bootstrap_confidences(
+				dataset.data,
+				n_resamples=config.bootstrap_n_resamples,
+				seed=config.dag_seed,
+			)
+			stmt_list: list[PriorStatement] = []
+			for s in priors.statements:
+				bw = float(boot_conf[s.i, s.j])
+				stmt_list.append(PriorStatement(
+					i=s.i, j=s.j, prior_type=s.prior_type,
+					edge_present=s.edge_present,
+					confidence=s.confidence,
+					penalty_weight=bw,
+				))
+			priors = PriorKnowledgeSet(
+				statements=stmt_list,
+				n_nodes=priors.n_nodes,
+				error_rate=priors.error_rate,
+				coverage=priors.coverage,
+				prior_mode=priors.prior_mode,
+			)
+			_use_confidence_as_scale = True
 
 		# 4. Apply mechanism-specific w_threshold override if requested
 		w_threshold = config.notears_w_threshold
@@ -391,7 +502,12 @@ def _run_single_internal(
 				present_penalty_scale=config.prior_present_penalty_scale,
 				absent_penalty_scale=config.prior_absent_penalty_scale,
 				prior_search_order=config.prior_search_order,
-				use_confidence_as_scale=config.use_confidence_as_scale,
+				use_confidence_as_scale=_use_confidence_as_scale,
+				confidence_penalty_form=config.confidence_penalty_form,  # type: ignore[arg-type]
+				bayesian_update_eta=config.bayesian_update_eta,
+				bayesian_update_rounds=config.bayesian_update_rounds,
+				bayesian_confidence_min=config.bayesian_confidence_min,
+				bayesian_confidence_max=config.bayesian_confidence_max,
 			)
 		elif config.algorithm == "SoftPriorNOTEARS":
 			result = run_soft_prior_notears(
@@ -406,6 +522,11 @@ def _run_single_internal(
 				orient_from_weights=config.notears_orient_from_weights,
 				top_k_edges=config.notears_top_k_edges,
 				use_confidence_as_scale=config.use_confidence_as_scale,
+				bayesian_update_eta=config.bayesian_update_eta,
+				bayesian_update_threshold=config.bayesian_update_threshold,
+				bayesian_update_freq=config.bayesian_update_freq,
+				bayesian_confidence_min=config.bayesian_confidence_min,
+				bayesian_confidence_max=config.bayesian_confidence_max,
 			)
 		elif config.algorithm == "TwoStageHybrid":
 			result = run_two_stage_hybrid(
@@ -421,6 +542,11 @@ def _run_single_internal(
 				orient_from_weights=config.notears_orient_from_weights,
 				top_k_edges=config.notears_top_k_edges,
 				use_confidence_as_scale=config.use_confidence_as_scale,
+				bayesian_update_eta=config.bayesian_update_eta,
+				bayesian_update_threshold=config.bayesian_update_threshold,
+				bayesian_update_freq=config.bayesian_update_freq,
+				bayesian_confidence_min=config.bayesian_confidence_min,
+				bayesian_confidence_max=config.bayesian_confidence_max,
 			)
 		else:
 			raise ValueError(f"Unknown algorithm: {config.algorithm!r}")
@@ -592,6 +718,11 @@ def build_noise_sweep(
 		Algorithms to include in the sweep.
 	prior_mode:
 		Prior generation mode (``"adjacency"`` or ``"orientation"``).
+		When ``prior_type`` is not ``"edge"``, this field is unused and
+		the prior type itself determines how statements are generated.
+	prior_type:
+		Type of prior constraint: ``"edge"`` (default), ``"ancestor"``,
+		or ``"temporal_order"``.
 	prior_present_penalty_scale:
 		Multiplier on present statement confidences.
 	prior_absent_penalty_scale:

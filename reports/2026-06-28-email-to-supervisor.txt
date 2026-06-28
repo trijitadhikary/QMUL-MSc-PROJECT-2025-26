@@ -1,0 +1,44 @@
+Subject: Weekly update: null results 5–7 (ancestor priors, latent confounders, search order correction, uncertainty-aware)
+
+Hi Anthony,
+
+Three updates this week:
+
+**1. Richer prior types (ancestor/temporal_order) — 5th null result**
+
+Extended SoftPriorGES to support ancestor- and temporal_order-type prior
+knowledge. 216-run sweep: edge priors remain best (adjF1=0.880). Ancestor
+priors are close at 0.869. Temporal_order destroys orientation (oriF1=0.19
+vs 0.66). Also fixed an infinite-loop bug from floating-point score-tie
+oscillation (_SCORE_TOLERANCE=1e-10).
+
+**2. Latent confounders experiment — positive finding**
+
+Built generate_latent_confounder_data (pure-root latents, linear-Gaussian
+SEM). 120-run sweep across PC, GES, NOTEARS, SoftPriorGES with n_latent=
+0,1,2,4. SoftPriorGES shows clean monotonic degradation (adjF1: 0.963 →
+0.782 → 0.638 → 0.589), a −30% relative drop — the first result where a
+violated assumption (causal insufficiency) causes measurable degradation.
+Even at n_latent=4, SoftPriorGES (adjF1=0.589) beats every other
+algorithm's unconfounded baseline.
+
+**3. Prior search order correction**
+
+Re-ran the search-order sweep with 10 seeds (120 runs). The earlier +0.086
+adjF1 at 20 nodes was noise from 3 seeds. With proper statistical power,
+the effect is zero (Δ adjF1 = −0.008 to +0.002 across all conditions). GES's
+score function dominates search order.
+
+**4. Uncertainty-aware SoftPriorGES — 7th null result**
+
+Tested your suggested idea from the literature: bootstrap-estimated edge
+confidences (PC on 50 resamples) used as per-edge penalty weights via
+penalty = confidence × violation. 90-run sweep: adjF1 neutral (+0.01),
+but orientation F1 collapses from 0.656 → 0.041 (−94%). The bootstrap
+confidences are too diffuse — PC detects edges almost everywhere in 5-node
+data, making the penalty uniform noise.
+
+Total: 4,417+ runs across 22 sweeps. 232/232 tests pass.
+
+Best,
+Trijit

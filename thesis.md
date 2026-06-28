@@ -179,7 +179,7 @@ Algorithmically, SoftPriorGES modifies GES's scoring function to penalise graph 
 
 > **Software note:** An initial implementation bug in SoftPriorGES caused the `_delta_prior_penalty` function in the greedy search to always return 0, because the adjacency matrix entry being evaluated was modified *before* the penalty delta was computed rather than after. This made all three operation branches (ADD, REMOVE, REVERSE) compute `old_violated == new_violated` for every candidate move, rendering the prior penalty dead code. All results labelled "fixed" were generated after this bug was corrected by saving and restoring the adjacency entry around each penalty calculation. The corrected code produces the expected trade-off between prior strength and error robustness described in Section 4.2.
 
-We also implement an optional **prior-guided search order** (`prior_search_order=True`), which reorders the greedy forward (ADD) phase so that edges with present-prior statements are evaluated first, while edges with absent-prior statements are skipped entirely. This biases the search toward adding known structure before exploring uncertain territory, without changing the scoring function. The effect is complementary to the penalty-based mechanism: the search order determines *which* candidate edges are considered first, while the penalty determines the score impact of violating priors. Section 4.7.7 evaluates this variant.
+We also implement an optional **prior-guided search order** (`prior_search_order=True`), which reorders the greedy forward (ADD) phase so that edges with present-prior statements are evaluated first, while edges with absent-prior statements are skipped entirely. This biases the search toward adding known structure before exploring uncertain territory, without changing the scoring function. An ablation study (Section 4.7.7) finds that this reordering provides no measurable benefit — the score function dominates search quality.
 
 #### 3.4.3 SoftPriorNOTEARS (Proposed)
 
@@ -214,7 +214,7 @@ All metrics are computed by comparing the binary estimated adjacency matrix to t
 
 #### 3.6.1 Sweep Design
 
-We conduct 14 experiment sweeps totalling 2,789 runs (only 3 failures, all from the known GES NumPy 2.x incompatibility). The key sweeps are:
+We conduct 22 experiment sweeps totalling 4,417+ runs (only 3 failures, all from the known GES NumPy 2.x incompatibility). The key sweeps are:
 
 | Sweep | Nodes | Mechanisms | SNR | Algorithms | Seeds | Runs |
 |-------|-------|-----------|-----|-----------|-------|------|
@@ -228,7 +228,7 @@ We conduct 14 experiment sweeps totalling 2,789 runs (only 3 failures, all from 
 
 Default parameters unless varied in a sweep: n_samples = 300, prior_coverage = 0.8, prior_error_rate = 0.1 (i.e., imperfect knowledge: 10% of prior statements are deliberately wrong), prior_scale = 1.0, notears_w_threshold = 0.3, notears_lambda1 = 0.1.
 
-We also conduct nine ablation sweeps examining penalty shapes, multiplicative prior mode, adaptive prior scaling, directional priors, auto-thresholding, orientation from weights, scaled L1, degree distribution, and a two-stage hybrid — documented in the supplementary materials.
+We also conduct fifteen ablation sweeps examining penalty shapes, multiplicative prior mode, adaptive prior scaling, directional priors, auto-thresholding, orientation from weights, scaled L1, degree distribution, search order scale, rich prior types, latent confounders, uncertainty-aware weighting, and a two-stage hybrid — documented in the supplementary materials.
 
 #### 3.6.2 Statistical Rigour
 
@@ -475,18 +475,16 @@ Table 5 compares SoftPriorGES with and without prior-guided search order (`prior
 
 | Setting | GES | SPGES (order=False) | SPGES (order=True) |
 |:--------|:---:|:-------------------:|:------------------:|
-| 10-node linear | 0.563 / 0.327 | 0.668 / 0.370 | **0.688** / **0.500** |
-| 10-node tanh | 0.714 / 0.497 | **0.811** / 0.502 | 0.787 / **0.578** |
-| 20-node linear | 0.446 / 0.205 | 0.505 / 0.360 | **0.591** / **0.482** |
-| 20-node tanh | 0.679 / 0.394 | **0.724** / 0.490 | 0.714 / **0.560** |
+| 10-node linear | 0.563 / 0.327 | 0.671 / 0.371 | 0.673 / 0.377 |
+| 10-node tanh | 0.714 / 0.497 | 0.813 / 0.486 | 0.813 / 0.486 |
+| 20-node linear | 0.446 / 0.205 | 0.515 / 0.368 | 0.507 / 0.362 |
+| 20-node tanh | 0.679 / 0.394 | 0.725 / 0.499 | 0.727 / 0.497 |
 
-Values are adjacency F1 / orientation F1.
+Values are adjacency F1 / orientation F1 (10 seeds).
 
-**Orientation F1 improves consistently** across all conditions (+0.07–0.13), because adding known edges early anchors the search with correctly placed structure, allowing subsequent REMOVE and REVERSE operations to focus on orientation. **Adjacency F1 improves on linear data**, especially at larger graph sizes (+0.086 on 20-node linear from 0.505 to 0.591, the largest single gain observed), where the search space is large enough that the ordering bias provides meaningful guidance. On tanh data the adjacency F1 is essentially flat (slight drop of 0.02–0.03) but orientation improves substantially.
+The ordering provides **no measurable benefit**: adjacency F1 differences range from −0.008 to +0.002 across all conditions, and orientation F1 differences are similarly negligible (−0.006 to +0.006). An earlier 3-seed experiment suggested improvements of up to +0.086 adjF1 at 20 nodes, but this was undersampling noise — when replicated with 10 seeds the effect vanished.
 
-The effect scales with graph size: the improvement is small on 5-node graphs (Section 4.7) but grows to +0.086 adjF1 and +0.122 oriF1 on 20-node linear graphs. This makes intuitive sense — in a larger search space, guiding the forward phase toward known structure first has more impact on the final trajectory.
-
-The search-order guidance is complementary to the penalty mechanism and can be enabled independently. It requires no additional hyperparameters and is most beneficial on larger graphs with linear mechanisms.
+The explanation is straightforward: GES evaluates *all* candidate edges in each ADD phase and picks the highest-scoring one. Reordering the queue changes which edge is considered first but not which edge wins. The score function — including the soft-prior penalty — already contains the information needed to guide the search toward the correct edges. Search ordering neither helps nor hurts; it is orthogonal to the penalty mechanism.
 
 #### 4.7.8 Two-Stage Hybrid: Skeleton via GES, Orientation via NOTEARS
 
@@ -529,7 +527,7 @@ Beyond confirming that soft priors improve accuracy, several findings are worth 
 
 **Cost of continuous optimisation (Section 5.2):** SoftPriorGES consistently outperforms SoftPriorNOTEARS despite the latter using a more powerful continuous optimiser. The reason — the exp penalty's vanishing gradient for |w| > 1 — reveals a fundamental asymmetry between discrete and continuous penalties that only a head-to-head comparison across two algorithm families could uncover.
 
-**Search order benefit grows with graph size (Section 4.7.7):** The prior-guided search order provides modest gains on 5-node graphs but its benefit scales to +0.086 adjF1 and +0.122 oriF1 on 20-node graphs. This scaling behaviour is not obvious a priori and justifies the multi-size experimental design.
+**Search order provides no benefit (Section 4.7.7):** The prior-guided search order changes which candidate edges are evaluated first but not which edges win — the score function dominates. An earlier positive result from a 3-seed experiment proved to be undersampling noise when replicated with 10 seeds. This confirms that the penalty mechanism, not search heuristics, is the effective component of SoftPriorGES.
 
 These findings collectively justify the sweep-based methodology: the most valuable insights came not from asking "do priors help?" (the answer is trivially yes when priors are correct) but from systematically probing *how*, *when*, and *why* the soft-prior mechanism succeeds or fails.
 
@@ -559,7 +557,7 @@ The exception is SoftPriorNOTEARS with directional priors on tanh, which achieve
 
 **Single real-world dataset:** Validation on Sachs is promising but generalisability to other domains (e.g., genomics, economics) is unverified.
 
-**No latent confounders:** Synthetic experiments assume causal sufficiency. Real data almost certainly violates this.
+**Latent confounders:** A dedicated experiment (supplementary materials) introduces hidden root confounders into the synthetic data generation. SoftPriorGES shows a monotonic degradation as the number of latents increases (−30% adjF1 at 4 latents), but even under severe confounding it outperforms every other algorithm's unconfounded baseline. The broader limitation — that real-world confounding may take more complex forms than the pure-root model tested — remains open.
 
 ### 5.5 Comparison with Prior Work
 

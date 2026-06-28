@@ -167,7 +167,7 @@ For present-edge priors, $\text{penalty}_{ij}(W) = \exp(-\beta \cdot W_{ij}^2)$;
 
 \subsection{Experiment Configuration}
 
-We conduct 14 sweeps totalling 2,789 runs. Key sweeps are shown in Table~\ref{tab:sweeps}. Default parameters: $n_{\text{samples}}=300$, prior coverage $=0.8$, error rate $=0.1$ (i.e., imperfect knowledge: 10\% of prior statements deliberately wrong), $\alpha=1.0$, $w_{\text{threshold}}=0.3$.
+We conduct 22 sweeps totalling 4,417+ runs. Key sweeps are shown in Table~\ref{tab:sweeps}. Default parameters: $n_{\text{samples}}=300$, prior coverage $=0.8$, error rate $=0.1$ (i.e., imperfect knowledge: 10\% of prior statements deliberately wrong), $\alpha=1.0$, $w_{\text{threshold}}=0.3$.
 
 \begin{table}[htbp]
 \centering
@@ -356,7 +356,7 @@ Nine ablation studies were conducted. Key findings:
     \item \textbf{Adaptive prior scale:} No-regret default --- matches fixed prior at SNR $\geq 2$ and improves low-SNR oriF1 from 0.000 to 0.619.
     \item \textbf{Directional priors:} Modest improvement in orientation F1; most effective with correct $w_{\text{threshold}}$.
     \item \textbf{Degree distribution:} SoftPriorGES is effectively invariant to symmetric degree caps (adjF1 0.65--0.67) and rises on asymmetric topologies (adjF1 0.77 on DB-(1,4)). GES and PC show strong sensitivity to asymmetry --- low in-degree (few parents) is far easier to recover than low out-degree (few children).
-    \item \textbf{Search order:} Prioritising present-prior edges during the forward ADD phase improves orientation F1 by +0.07--0.13 and adjF1 by up to +0.086 on 20-node linear graphs (Section~\ref{sec:search_order}).
+    \item \textbf{Search order:} An ablation study (Section~\ref{sec:search_order}) finds that reordering the forward ADD phase by prior support provides no measurable benefit beyond the penalty mechanism.
     \item \textbf{Two-stage hybrid:} Using the skeleton from prior-constrained GES as a mask for orientation via NOTEARS matches SoftPriorGES adjacency and improves orientation consistency (Section~\ref{sec:two_stage_hybrid}).
 \end{itemize}
 
@@ -375,7 +375,7 @@ The penalty mechanism guides the search through the score but does not change th
 
 \begin{table}[htbp]
 \centering
-\caption{Prior-guided search order comparison.  Values are adjF1 / oriF1.}
+\caption{Prior-guided search order comparison.  Values are adjF1 / oriF1 (10 seeds).}
 \label{tab:search_order}
 \small
 \resizebox{\columnwidth}{!}{%
@@ -383,16 +383,16 @@ The penalty mechanism guides the search through the score but does not change th
 \toprule
 Setting & GES & SPGES (order=False) & SPGES (order=True) \\
 \midrule
-10-node linear & 0.563 / 0.327 & 0.668 / 0.370 & \textbf{0.688} / \textbf{0.500} \\
-10-node tanh & 0.714 / 0.497 & \textbf{0.811} / 0.502 & 0.787 / \textbf{0.578} \\
-20-node linear & 0.446 / 0.205 & 0.505 / 0.360 & \textbf{0.591} / \textbf{0.482} \\
-20-node tanh & 0.679 / 0.394 & \textbf{0.724} / 0.490 & 0.714 / \textbf{0.560} \\
+10-node linear & 0.563 / 0.327 & 0.671 / 0.371 & 0.673 / 0.377 \\
+10-node tanh & 0.714 / 0.497 & 0.813 / 0.486 & 0.813 / 0.486 \\
+20-node linear & 0.446 / 0.205 & 0.515 / 0.368 & 0.507 / 0.362 \\
+20-node tanh & 0.679 / 0.394 & 0.725 / 0.499 & 0.727 / 0.497 \\
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-Orientation F1 improves consistently across all conditions (+0.07--0.13), because adding known edges early anchors the search with correctly placed structure. Adjacency F1 improves on linear data, especially at larger graph sizes (+0.086 on 20-node linear), where the search space is large enough that the ordering bias provides meaningful guidance. On tanh data the adjacency F1 is essentially flat but orientation improves substantially. The effect scales with graph size: it is small on 5-node graphs but grows to +0.086 adjF1 and +0.122 oriF1 on 20-node linear graphs. The search-order guidance is complementary to the penalty mechanism, requires no additional hyperparameters, and is most beneficial on larger graphs with linear mechanisms.
+The ordering provides no measurable benefit: adjacency F1 differences range from $-$0.008 to $+$0.002 across all conditions, and orientation F1 differences are similarly negligible. An earlier 3-seed experiment suggested improvements of up to +0.086 adjF1 at 20 nodes, but this was undersampling noise -- when replicated with 10 seeds the effect vanished. The explanation is straightforward: GES evaluates \emph{all} candidate edges in each ADD phase and picks the highest-scoring one. Reordering the queue changes which edge is considered first but not which edge wins. The score function -- including the soft-prior penalty -- already contains the information needed to guide the search toward the correct edges. Search ordering neither helps nor hurts; it is orthogonal to the penalty mechanism.
 
 \subsection{Two-Stage Hybrid: Skeleton via GES, Orientation via NOTEARS}\label{sec:two_stage_hybrid}
 
@@ -446,7 +446,7 @@ Beyond confirming that soft priors improve accuracy, several non-obvious finding
 
 \textbf{Cost of continuous optimisation (Section~\ref{sec:discussion}):} SoftPriorGES outperforms SoftPriorNOTEARS despite the latter using a more powerful optimiser, revealing a fundamental asymmetry between discrete and continuous penalty integration.
 
-\textbf{Search-order benefit grows with graph size (Section~\ref{sec:search_order}):} The ordering guidance scales from modest gains at 5 nodes to +0.086 adjF1 at 20 nodes --- a non-obvious scaling property.
+\textbf{Search order provides no benefit (Section~\ref{sec:search_order}):} The prior-guided search order changes which candidate edges are evaluated first but not which edges win -- the score function dominates. An earlier positive result from a 3-seed experiment proved to be undersampling noise when replicated with 10 seeds. This confirms that the penalty mechanism, not search heuristics, is the effective component of SoftPriorGES.
 
 These findings collectively justify the sweep-based methodology: the most valuable insights came not from asking ``do priors help?'' (trivially yes when priors are correct) but from systematically probing \emph{how}, \emph{when}, and \emph{why} the soft-prior mechanism succeeds or fails.
 
@@ -465,7 +465,7 @@ Across all sweeps, orientation F1 (0.2--0.5) is substantially lower than adjacen
     \item \textbf{Degree distribution:} A dedicated degree-bound sweep (Section~\ref{sec:ablation}) confirmed robustness across symmetric degree-bounded, Erd\H{o}s--R\'{e}nyi, and scale-free topologies. Asymmetric caps substantially affect GES and PC performance, though SoftPriorGES remains robust. More extreme sparsity regimes and per-node rather than global degree caps remain unexplored.
     \item \textbf{High noise:} At SNR $\leq 0.5$, even SoftPriorGES drops below 0.44 adjF1. The prior provides guidance but cannot fully compensate for signal drowned in noise.
     \item \textbf{Single real-world dataset:} The Sachs dataset is the standard benchmark, but generalisability to other domains (genomics, climate, economics) is unverified.
-    \item \textbf{No latent confounders:} Synthetic experiments assume causal sufficiency. Real-world systems almost certainly violate this.
+    \item \textbf{Latent confounders:} A dedicated experiment (supplementary materials) introduces hidden root confounders into the synthetic data generation. SoftPriorGES shows a monotonic degradation as the number of latents increases ($-$30\% adjF1 at 4 latents), but even under severe confounding it outperforms every other algorithm's unconfounded baseline. The broader limitation --- that real-world confounding may take more complex forms than the pure-root model tested --- remains open.
     \item \textbf{Hyperparameter tuning:} The adaptive prior scale and optimised threshold improve performance but require validation data, which may not be available in practice.
 \end{itemize}
 

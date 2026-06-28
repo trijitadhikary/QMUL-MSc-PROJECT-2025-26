@@ -38,7 +38,7 @@ from scipy.linalg import expm
 from scipy.optimize import minimize
 
 from src.generators.linear_gaussian import SyntheticDataset
-from src.generators.prior_knowledge import PriorKnowledgeSet, PriorStatement
+from src.generators.prior_knowledge import PriorKnowledgeSet, PriorStatement, update_prior_confidences
 from src.models.notears import _weights_to_adjacency
 from src.models.result import AlgorithmResult
 
@@ -103,6 +103,8 @@ def _prior_penalty_and_grad(
 	eps = 1e-8
 
 	for s in priors.statements:
+		if s.prior_type != "edge":
+			continue  # NOTEARS only supports edge-level priors
 		i, j = s.i, s.j
 		lam = _effective_weight(s, prior_scale, use_confidence_as_scale)
 		w_ij = W[i, j]
@@ -176,6 +178,11 @@ def _soft_prior_notears_linear(
 	w_threshold: float = 0.3,
 	skeleton_mask: np.ndarray | None = None,
 	use_confidence_as_scale: bool = False,
+	bayesian_update_eta: float = 0.0,
+	bayesian_update_threshold: float = 0.1,
+	bayesian_update_freq: int = 5,
+	bayesian_confidence_min: float = 0.05,
+	bayesian_confidence_max: float = 1.0,
 ) -> np.ndarray:
 	"""Augmented Lagrangian loop with soft prior penalty (internal).
 
@@ -209,6 +216,8 @@ def _soft_prior_notears_linear(
 		l1_mult = np.full((d, d), lambda1, dtype=float)
 		np.fill_diagonal(l1_mult, 0.0)
 		for s in priors.statements:
+			if s.prior_type != "edge":
+				continue
 			if s.edge_present:
 				l1_mult[s.i, s.j] *= max(0.0, 1.0 - prior_scale)
 			else:
@@ -236,7 +245,7 @@ def _soft_prior_notears_linear(
 			g_aug_lag *= 1e3 / g_norm
 		return aug_lag, g_aug_lag.ravel()
 
-	for _ in range(max_iter):
+	for iteration in range(max_iter):
 		w_pos_neg_init = np.concatenate([
 			np.maximum(W, 0).ravel(),
 			np.maximum(-W, 0).ravel(),
@@ -275,6 +284,15 @@ def _soft_prior_notears_linear(
 		if skeleton_mask is not None:
 			W *= skeleton_mask  # enforce skeleton constraint
 
+		# Bayesian confidence update (every bayesian_update_freq epochs)
+		if bayesian_update_eta > 0.0 and (iteration + 1) % bayesian_update_freq == 0:
+			priors = update_prior_confidences(
+				priors, W, eta=bayesian_update_eta,
+				agreement_threshold=bayesian_update_threshold,
+				confidence_min=bayesian_confidence_min,
+				confidence_max=bayesian_confidence_max,
+			)
+
 		h = _acyclicity(W)
 		if h <= h_tol:
 			break
@@ -310,6 +328,11 @@ def run_soft_prior_notears(
 	w_threshold: float = 0.3,
 	skeleton_mask: np.ndarray | None = None,
 	use_confidence_as_scale: bool = False,
+	bayesian_update_eta: float = 0.0,
+	bayesian_update_threshold: float = 0.1,
+	bayesian_update_freq: int = 5,
+	bayesian_confidence_min: float = 0.05,
+	bayesian_confidence_max: float = 1.0,
 ) -> AlgorithmResult:
 	"""Run soft-prior-augmented NOTEARS on a pre-generated dataset.
 
@@ -381,6 +404,16 @@ def run_soft_prior_notears(
 		raise ValueError("w_threshold must be non-negative.")
 	if absent_penalty_scale < 0:
 		raise ValueError("absent_penalty_scale must be non-negative.")
+	if bayesian_update_eta < 0:
+		raise ValueError("bayesian_update_eta must be non-negative.")
+	if bayesian_update_freq < 1:
+		raise ValueError("bayesian_update_freq must be >= 1.")
+	if bayesian_confidence_min < 0:
+		raise ValueError("bayesian_confidence_min must be non-negative.")
+	if bayesian_confidence_max > 1.0:
+		raise ValueError("bayesian_confidence_max must be <= 1.0.")
+	if bayesian_confidence_min >= bayesian_confidence_max:
+		raise ValueError("bayesian_confidence_min must be < bayesian_confidence_max.")
 
 	X = dataset.data.to_numpy(dtype=float)
 
@@ -401,6 +434,11 @@ def run_soft_prior_notears(
 		w_threshold=inner_threshold,
 		skeleton_mask=skeleton_mask,
 		use_confidence_as_scale=use_confidence_as_scale,
+		bayesian_update_eta=bayesian_update_eta,
+		bayesian_update_threshold=bayesian_update_threshold,
+		bayesian_update_freq=bayesian_update_freq,
+		bayesian_confidence_min=bayesian_confidence_min,
+		bayesian_confidence_max=bayesian_confidence_max,
 	)
 
 	estimated_adj = _weights_to_adjacency(

@@ -8,6 +8,7 @@ from src.generators.prior_knowledge import (
 	PriorKnowledgeSet,
 	PriorStatement,
 	generate_prior_knowledge,
+	update_prior_confidences,
 )
 
 
@@ -200,3 +201,132 @@ def test_orientation_mode_confidence_matrix(small_adj):
 def test_invalid_prior_mode_raises(small_adj):
 	with pytest.raises(ValueError, match="prior_mode"):
 		generate_prior_knowledge(small_adj, prior_mode="invalid")
+
+
+# ---------------------------------------------------------------------------
+# Bayesian confidence updating
+# ---------------------------------------------------------------------------
+
+def test_update_prior_confidences_present_agreement_binary(small_adj):
+	"""Present-edge prior should increase with binary mode when |W| > threshold."""
+	priors = generate_prior_knowledge(small_adj, coverage=1.0, error_rate=0.0)
+	W = np.zeros((4, 4), dtype=float)
+	for s in priors.statements:
+		if s.edge_present:
+			W[s.i, s.j] = 0.5
+	updated = update_prior_confidences(priors, W, eta=0.5, agreement_mode="binary", agreement_threshold=0.1)
+	for s_old, s_new in zip(priors.statements, updated.statements):
+		if s_old.edge_present:
+			assert s_new.confidence > s_old.confidence, \
+				f"Present edge ({s_old.i},{s_old.j}) confidence should increase"
+
+
+def test_update_prior_confidences_present_disagreement_binary(small_adj):
+	"""Present-edge prior should decrease with binary mode when |W| < threshold."""
+	priors = generate_prior_knowledge(small_adj, coverage=1.0, error_rate=0.0)
+	W = np.zeros((4, 4), dtype=float)
+	updated = update_prior_confidences(priors, W, eta=0.5, agreement_mode="binary")
+	for s_old, s_new in zip(priors.statements, updated.statements):
+		if s_old.edge_present:
+			assert s_new.confidence < s_old.confidence, \
+				f"Present edge ({s_old.i},{s_old.j}) confidence should decrease"
+
+
+def test_update_prior_confidences_absent_agreement_binary(small_adj):
+	"""Absent-edge prior should increase with binary mode when |W| < threshold."""
+	priors = generate_prior_knowledge(small_adj, coverage=1.0, error_rate=0.0)
+	W = np.zeros((4, 4), dtype=float)
+	updated = update_prior_confidences(priors, W, eta=0.5, agreement_mode="binary")
+	for s_old, s_new in zip(priors.statements, updated.statements):
+		if not s_old.edge_present:
+			assert s_new.confidence > s_old.confidence, \
+				f"Absent edge ({s_old.i},{s_old.j}) confidence should increase"
+
+
+def test_update_prior_confidences_absent_disagreement_binary(small_adj):
+	"""Absent-edge prior should decrease with binary mode when |W| > threshold."""
+	priors = generate_prior_knowledge(small_adj, coverage=1.0, error_rate=0.0)
+	W = np.ones((4, 4), dtype=float) * 0.5
+	np.fill_diagonal(W, 0.0)
+	updated = update_prior_confidences(priors, W, eta=0.5, agreement_mode="binary")
+	for s_old, s_new in zip(priors.statements, updated.statements):
+		if not s_old.edge_present:
+			assert s_new.confidence < s_old.confidence, \
+				f"Absent edge ({s_old.i},{s_old.j}) confidence should decrease"
+
+
+def test_update_prior_confidences_continuous_present_above_absent(small_adj):
+	"""Continuous mode: present-edge priors with largest |W| get highest agreement.
+
+	Build W where one present edge has large weight and all others are near zero.
+	The large-weight present edge's confidence should increase the most.
+	"""
+	priors = generate_prior_knowledge(small_adj, coverage=1.0, error_rate=0.0)
+	W = np.zeros((4, 4), dtype=float)
+	# Give one present edge a large weight
+	present_stmts = [s for s in priors.statements if s.edge_present]
+	target = present_stmts[0]
+	W[target.i, target.j] = 1.0
+	updated = update_prior_confidences(priors, W, eta=1.0, agreement_mode="continuous")
+
+	for s_old, s_new in zip(priors.statements, updated.statements):
+		if s_old.edge_present and s_old.i == target.i and s_old.j == target.j:
+			assert s_new.confidence > s_old.confidence, "Strong present edge should increase"
+		elif s_old.edge_present:
+			# Present edges with zero weight get agreement=0
+			assert s_new.confidence < s_old.confidence, "Weak present edge should decrease"
+
+
+def test_update_prior_confidences_continuous_differential(small_adj):
+	"""Continuous mode: edges with stronger |W| get higher present-agreement.
+
+	Set one present edge to 0.8, others to 0.2. The strong edge's confidence
+	should increase more (or decrease less) than the weaker present edges.
+	"""
+	priors = generate_prior_knowledge(small_adj, coverage=1.0, error_rate=0.0)
+	W = np.ones((4, 4), dtype=float) * 0.2
+	np.fill_diagonal(W, 0.0)
+	present_stmts = [s for s in priors.statements if s.edge_present]
+	target = present_stmts[0]
+	W[target.i, target.j] = 0.8
+
+	updated = update_prior_confidences(priors, W, eta=1.0, agreement_mode="continuous")
+	# max_w = 0.8
+	# Strong present: norm=1.0, agreement=1.0 → λ_new = 0.9 * exp(1*0.5) ≈ 1.0
+	# Weak present:  norm=0.25, agreement=0.25 → λ_new = 0.9 * exp(1*-0.25) ≈ 0.70
+
+	target_conf = None
+	weak_confs = []
+	for s_old, s_new in zip(priors.statements, updated.statements):
+		if s_old.edge_present and s_old.i == target.i and s_old.j == target.j:
+			target_conf = s_new.confidence
+		elif s_old.edge_present:
+			weak_confs.append(s_new.confidence)
+
+	assert target_conf is not None and len(weak_confs) > 0
+	assert target_conf > max(weak_confs), \
+		"Strong present edge should have highest confidence among present edges"
+
+
+def test_update_prior_confidences_eta_zero_returns_same(small_adj):
+	"""eta=0 should leave all confidences unchanged."""
+	priors = generate_prior_knowledge(small_adj, coverage=1.0, error_rate=0.0)
+	W = np.random.default_rng(0).normal(0, 1, (4, 4))
+	np.fill_diagonal(W, 0.0)
+	updated = update_prior_confidences(priors, W, eta=0.0)
+	for s_old, s_new in zip(priors.statements, updated.statements):
+		assert abs(s_new.confidence - s_old.confidence) < 1e-12
+
+
+def test_update_prior_confidences_clamps_to_bounds(small_adj):
+	"""Confidence should be clamped to [confidence_min, confidence_max]."""
+	priors = generate_prior_knowledge(small_adj, coverage=1.0, error_rate=0.0)
+	# Use very large eta and agreement to drive past bounds
+	W = np.ones((4, 4), dtype=float)
+	np.fill_diagonal(W, 0.0)
+	updated = update_prior_confidences(
+		priors, W, eta=10.0, agreement_threshold=0.1,
+		confidence_min=0.1, confidence_max=0.9,
+	)
+	for s_new in updated.statements:
+		assert 0.1 <= s_new.confidence <= 0.9 + 1e-12

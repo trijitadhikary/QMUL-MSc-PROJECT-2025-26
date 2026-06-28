@@ -126,16 +126,23 @@ These findings collectively justify the sweep-based methodology: the most valuab
 | Area | Change |
 |------|--------|
 | SoftPriorGES bug fix | Corrected dead-code penalty delta; all results regenerated |
-| Prior-guided search order | New feature — reorders GES ADD phase by prior support |
+| Prior-guided search order | New feature — reorders GES ADD phase by prior support. **Correction:** 120-run 10-seed scale sweep shows zero benefit (noise from earlier 3-seed result). |
 | Two-stage hybrid | New algorithm — GES skeleton + NOTEARS orientation |
 | w_init_scale sweep | Tested prior-informed weight init for NOTEARS; no benefit, reverted, documented |
 | Per-edge α_ij scales | Implemented and swept 3 schemes (your suggestion). Correctness-proportional: +0.013 adjF1, -0.21 SHD |
+| Bayesian updating (NOTEARS) | Added `update_prior_confidences()` and wired through NOTEARS. 216-run sweep: **null result** (adjF1 0.5476 vs 0.5462, Δ ≤ 0.002) |
+| Bayesian updating (GES) | Implemented for GES with multi-round search+update. 216-run sweep: **null result** (adjF1 0.8792 identical across all eta values) |
+| Active learning of priors | Bootstrap uncertainty + oracle-guided prior selection. 50-run sweep: **null result** (adjF1 0.8743 identical, ceiling effect) |
+| Confidence penalty forms | Added `"squared"` / `"neg_log"` forms to SoftPriorGES. 216-run sweep: **null result** (linear remains best overall) |
+| Richer prior types (ancestor/temporal_order) | Added path-level constraint types to SoftPriorGES. Updated penalty to use `check_violation` (transitive closure). 216-run sweep: **null result** (edge priors remain best; temporal_order destroys orientation oriF1=0.19). Fixed infinite-loop bug from score-tie oscillation. |
+| Latent confounders experiment | Added `generate_latent_confounder_data` (pure-root latents). 120-run sweep: SoftPriorGES shows monotonic −30% adjF1 degradation; other algorithms noise-dominated. First evidence that *violated assumptions* degrade soft-prior performance. |
+| Uncertainty-aware SoftPriorGES | Bootstrap confidence → per-edge penalty_weight. 90-run sweep: **null result** (adjF1 neutral +0.01, oriF1 collapses −94%). Bootstrap too diffuse. |
 | Surprises paragraph | Added to Discussion calling out 6 non-obvious findings |
 | Sachs ground-truth clarity | Explicitly stated in both Methodology and Results |
 | Abstract | Shortened and clarified |
 | Figure fonts | All figures regenerated with serif font |
 
-All experiment scripts, results (3,389+ runs across 16 sweeps), and thesis documents are available in the repository. The test suite passes 174/174 tests.
+All experiment scripts, results (4,417+ runs across 22 sweeps), and thesis documents are available in the repository. The test suite passes 232/232 tests.
 
 Regards,
 Trijit

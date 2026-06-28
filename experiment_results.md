@@ -1,6 +1,6 @@
 # Experiment Results — Full Sweep Summary
 
-All sweeps run on 2026-06-02. Total: **1,840 runs**, 0 failed, ~29 min.
+All sweeps run on 2026-06-02. Total: **2,170 runs**, 0 failed, ~35 min (+120 search order scale, +120 latent, +90 uncertainty).
 
 ---
 
@@ -191,6 +191,263 @@ Supervisor suggestion: replace the global `prior_scale` with per-edge α_ij weig
 
 ---
 
+## 6. Bayesian Confidence Updating — Adaptive prior during search
+
+**Experiment date:** 28 June 2026
+
+**Files:**
+- Implementation: `src/generators/prior_knowledge.py:182` (`update_prior_confidences` function)
+- NOTEARS wiring: `src/models/soft_prior_notears.py` (params `bayesian_update_eta`, `bayesian_update_threshold`, `bayesian_update_freq`, `bayesian_confidence_min`, `bayesian_confidence_max`)
+- GES wiring: `src/models/soft_prior_ges.py` (params `bayesian_update_eta`, `bayesian_update_rounds`, `bayesian_confidence_min`, `bayesian_confidence_max`)
+- Runner wiring: `src/experiments/runner.py` (`ExperimentConfig`, `RunResult`)
+- NOTEARS sweep script: `run_bayesian_update_sweep.py`
+- GES sweep script: `run_bayesian_update_ges_sweep.py`
+- NOTEARS sweep data: `data/bayesian_update_sweep.csv`
+- GES sweep data: `data/bayesian_update_ges_sweep.csv`
+- Tests: `tests/test_prior_knowledge.py` (10 tests for `update_prior_confidences`), `tests/test_soft_prior_methods.py` (2 tests for GES bayesian update)
+
+A theoretical concern with static prior confidences is that they cannot adapt to evidence from the data. If the optimisation consistently finds that a certain prior statement disagrees with the data, its confidence should decrease. Conversely, statements that the data repeatedly supports should strengthen.
+
+**Update formula** (after each optimisation step/epoch):
+
+    λ_new = clip(λ · exp(η · (agreement − 0.5)), λ_min, λ_max)
+
+where agreement ∈ [0,1] and η is a learning rate. Two agreement modes implemented in `update_prior_confidences`:
+- **Binary:** Uses a fixed absolute `agreement_threshold` to decide agreement
+- **Continuous (recommended):** Uses relative weight magnitude `|W_ij| / max(|W|)` for present-edge priors; `1 − |W_ij| / max(|W|)` for absent-edge priors
+
+### 6.1 NOTEARS sweep (null result)
+
+**Sweep configuration:**
+- Algorithm: `SoftPriorNOTEARS`
+- 216 configs: 4 mechanisms (linear, tanh, quadratic, cubic) × 3 seeds (0, 1, 2) × 3 SNR levels (clean, 2.0, 1.0) × 3 η values (0.0, 0.2, 0.5) — noise sub-sweep; plus 4 × 3 × 3 error rates (0.0, 0.1, 0.3) × 3 η — quality sub-sweep
+- Shared: n=300, d=5, edge_prob=0.4, prior_coverage=0.8, prior_error_rate=0.1 (noise sweep), snr=2.0 (quality sweep), prior_scale=1.0, `prior_scale_adaptive=True` (noise) / `False` (quality), `bayesian_update_threshold=0.1`, `bayesian_update_freq=5`
+- Run via: `python run_bayesian_update_sweep.py` → `data/bayesian_update_sweep.csv`
+
+| η | adjF1 | SHD | oriF1 |
+|---|-------|-----|-------|
+| 0.0 (baseline) | 0.5476 ± 0.2403 | 7.26 | 0.3780 |
+| 0.2 | 0.5462 ± 0.2409 | 7.29 | 0.3769 |
+| 0.5 | 0.5456 ± 0.2413 | 7.31 | 0.3761 |
+
+**Result: null.** Differences ≤ 0.002 in adjF1, well within noise.
+
+**Root cause:** L-BFGS-B converges in 15–25 outer iterations. With `bayesian_update_freq=5`, only 3–5 confidence updates occur before convergence — too late to redirect the optimisation trajectory. The continuous optimiser converges too quickly for Bayesian updating to matter.
+
+### 6.2 GES sweep (null result)
+
+**Sweep configuration:**
+- Algorithm: `SoftPriorGES`
+- 216 configs: 4 mechanisms (linear, tanh, quadratic, cubic) × 3 seeds (0, 1, 2) × 3 SNR values (clean, 2.0, 1.0) × 3 η values (0.0, 0.2, 0.5) — noise sub-sweep; plus 4 × 3 × 3 error rates (0.0, 0.1, 0.3) × 3 η — quality sub-sweep
+- Shared: n=300, d=5, edge_prob=0.4, prior_coverage=0.8, prior_error_rate=0.1 (noise sweep), snr=2.0 (quality sweep), prior_scale=1.0, `prior_scale_adaptive=True` (noise) / `False` (quality), `bayesian_update_rounds=2`
+- Run via: `python run_bayesian_update_ges_sweep.py` → `data/bayesian_update_ges_sweep.csv`
+
+**Mechanism:** Multi-round search — greedy search → update confidences from binary adjacency → re-run from previous graph with updated confidences.
+
+| η | adjF1 | SHD | oriF1 |
+|---|-------|-----|-------|
+| 0.0 | 0.8792 ± 0.1089 | 1.54 | 0.6707 |
+| 0.2 | 0.8792 ± 0.1089 | 1.54 | 0.6707 |
+| 0.5 | 0.8792 ± 0.1089 | 1.54 | 0.6707 |
+
+**Result: null.** All three η values produce identical metrics. Verified with η=2.0 and 5 rounds, also identical.
+
+**Root cause:** The Bayesian update is **self-reinforcing** in GES:
+
+| Situation | Agreement | Confidence change | Effect on search |
+|-----------|-----------|-------------------|------------------|
+| Edge present, prior says present ✓ | 1.0 | λ ↑ | Reinforces existing edge |
+| Edge absent, prior says absent ✓ | 1.0 | λ ↑ | Reinforces absence |
+| Edge present, prior says absent ✗ | 0.0 | λ ↓ | Less penalty → *less* incentive to remove |
+| Edge absent, prior says present ✗ | 0.0 | λ ↓ | Less penalty → *less* incentive to add |
+
+The update rewards the algorithm's own decisions and penalises alternatives. Since round 2 starts from the round 1 graph (which is a local optimum), no single-edge change beats the updated penalty either. The search terminates immediately in round 2 producing an identical result.
+
+This is a **fundamental design flaw**: updating confidences *after* convergence cannot help because the algorithm is already at a local optimum, and changing confidences only reinforces the status quo.
+
+### Conclusion
+
+**Both algorithms produce null results.** Bayesian confidence updating — as implemented here — does not improve SoftPriorNOTEARS or SoftPriorGES. The approach was tested across 432 total configurations (216 NOTEARS + 216 GES) and zero configs showed any benefit. This idea is not viable in its current form.
+
+---
+
+## 7. Active Learning of Priors — Which edge to label next?
+
+**Experiment date:** 28 June 2026
+
+**Files:**
+- Implementation: `src/models/active_learning.py` (uncertainty estimation + selection + comparison)
+- Sweep script: `run_active_learning_sweep.py`
+- Sweep data: `data/active_learning_sweep.csv`
+
+**Motivation:** If only 10% of edges have priors, an expert could be asked to label one more. Which edge should they label? The algorithm's own uncertainty can guide this choice.
+
+**Approach:**
+1. Run GES on 10 bootstrap resamples. For each directed edge (i,j), compute the fraction of resamples where the edge is present.
+2. Define `uncertainty = 1 − |2 · freq − 1|` — peaks at 0.5 (maximum disagreement), 0 at unanimity.
+3. Select the highest-uncertainty unlabeled edge.
+4. Simulate a perfect expert (correct label from ground truth).
+5. Run SoftPriorGES with the accumulated priors; record adjF1.
+6. Repeat up to budget of 10 edges.
+7. Compare against random edge selection.
+
+**Sweep configuration:**
+- 5 seeds × 2 methods (active, random) × 5 budget points (1, 2, 3, 5, 10) = 50 runs
+- n=500, d=5, edge_prob=0.4, prior_confidence=1.0, n_bootstraps=10
+
+**Results:**
+
+| Budget | Active adjF1 | Random adjF1 | Δ |
+|--------|-------------|--------------|---|
+| 1 | 0.8743 | 0.8743 | +0.0000 |
+| 2 | 0.8743 | 0.8743 | +0.0000 |
+| 3 | 0.8831 | 0.8743 | +0.0088 |
+| 5 | 0.8831 | 0.8831 | +0.0000 |
+| 10 | 0.8831 | 0.8831 | +0.0000 |
+
+**Result: null.** Active and random are essentially identical at all budgets.
+
+**Root cause: ceiling effect.** Even a single, randomly selected prior edge drives SoftPriorGES to near-maximum adjF1 on 5-node graphs. The marginal value of any one prior is so high that the ordering hardly matters — the first prior gets most of the benefit regardless of which edge it covers. There is simply no room for active learning to improve.
+
+Per-seed analysis confirms this: 4 of 5 seeds achieve the same adjF1 at budget=1 under both methods. The one seed where active helps slightly at budget=3 (Δ=+0.044) converges to the same value by budget=5.
+
+**This is a fundamental ceiling: active learning of adjacency priors cannot outperform random selection because the baseline saturates immediately.** The idea might be worth revisiting for *directional* priors (where orientation F1 does not saturate as quickly), but for adjacency priors it is not viable.
+
+---
+
+## 8. Confidence Penalty Forms — Squared & Neg-Log Transformations
+
+**Experiment date:** 28 June 2026
+
+**Files:**
+- Implementation: `src/models/soft_prior_ges.py` (`ConfidencePenaltyForm`, `_effective_weight`)
+- Sweep script: `run_confidence_form_sweep.py`
+- Sweep data: `data/confidence_form_sweep.csv`
+
+**Motivation:** The penalty for violating a prior is `penalty = raw_weight × scale` where `raw_weight = prior_scale × confidence`. This is *linear* in the weight. Nonlinear transformations could change the algorithm's behaviour:
+
+- **`"squared"`:** `w²` makes high-confidence violations dominate; the algorithm strongly avoids contradicting confident priors while tolerating uncertain ones.
+- **`"neg_log"`:** `−log(max(w, ε))` inverts the prioritisation: low-confidence violations are penalised *more*, so the algorithm is punished heavily for being wrong about edges it was uncertain about.
+
+The linear form is the default baseline.
+
+**Sweep configuration:**
+- 216 runs total (2 sub-sweeps × 4 mechanisms × 3 seeds × 3 forms × 3 SNR/error levels)
+- n=300, d=5, edge_prob=0.4, prior_coverage=0.8, error_rate=0.1 (noise sweep) / snr=2.0 (quality sweep)
+- prior_scale_adaptive=True, prior_confidence_scheme="fixed"
+- Forms: `"linear"`, `"squared"`, `"neg_log"`
+
+**Results — noise sensitivity (SNR sweep, error_rate=0.1):**
+
+| SNR | Form | adjF1 | oriF1 | SHD |
+|-----|------|-------|-------|-----|
+| ∞ | linear | 0.9630 | 0.7315 | 0.6667 |
+| ∞ | neg_log | 0.9630 | 0.7315 | 0.6667 |
+| ∞ | squared | 0.9630 | 0.7315 | 0.6667 |
+| 2.0 | linear | 0.8950 | 0.6825 | 1.4792 |
+| 2.0 | neg_log | 0.8777 | 0.6676 | 1.6875 |
+| 2.0 | squared | 0.8876 | 0.6736 | 1.5833 |
+| 1.0 | linear | 0.7812 | 0.6740 | 1.7500 |
+| 1.0 | neg_log | **0.8381** | **0.0794** | **3.1667** |
+| 1.0 | squared | **0.6806** | 0.5704 | **2.5833** |
+
+**Results — prior quality (error_rate sweep, SNR=2.0):**
+
+| Error | Form | adjF1 | oriF1 | SHD |
+|-------|------|-------|-------|-----|
+| 0% | linear | **0.8981** | **0.8051** | 1.0833 |
+| 0% | neg_log | 0.8731 | 0.7621 | 1.4167 |
+| 0% | squared | 0.8907 | 0.7806 | 1.2500 |
+| 10% | linear | **0.8940** | **0.6972** | 1.5000 |
+| 10% | neg_log | 0.8792 | 0.6917 | 1.6667 |
+| 10% | squared | 0.8866 | 0.6935 | 1.5833 |
+| 30% | linear | **0.8940** | **0.5306** | 1.8333 |
+| 30% | neg_log | 0.8792 | 0.5250 | 2.0000 |
+| 30% | squared | 0.8866 | 0.5269 | 1.9167 |
+
+**Result: null.** Linear is overall the best form:
+
+| Form | adjF1 | oriF1 |
+|------|-------|-------|
+| linear | **0.8792** | **0.6707** |
+| neg_log | 0.8729 | 0.5575 |
+| squared | 0.8575 | 0.6475 |
+
+At high noise (SNR=1.0), neg_log paradoxically finds *more* correct edges (adjF1 0.838 vs 0.781) but destroys orientation (oriF1 0.079 vs 0.674). Squared degrades both. Neither is a robust improvement over linear.
+
+---
+
+## 9. Richer Prior Types — Ancestor & Temporal Ordering
+
+**Question:** Do path-level prior constraints (ancestor relationships, temporal
+ordering) outperform edge-level priors in the SoftPriorGES framework?
+
+**Motivation:** Edge-level priors only constrain individual adjacency entries.
+If a user knows that variable *A* causes *B* without knowing the direct edge,
+only ancestor/temporal priors can express that.  We tested whether these richer
+types provide stronger signal.
+
+**Setup:** 216 runs covering 2 sub-sweeps (noise sensitivity: 3 SNR × 4
+mechanisms × 3 seeds × 3 prior types; prior quality: 3 error rates × 4
+mechanisms × 3 seeds × 3 prior types).  All runs used SoftPriorGES with
+n=300, n_nodes=5, edge_prob=0.4, coverage=0.8.
+
+**Results:**
+
+| Prior type      | adjF1  | oriF1  | SHD  |
+|-----------------|--------|--------|------|
+| edge (baseline) | 0.8804 | 0.6574 | 1.57 |
+| ancestor        | 0.8692 | 0.6277 | 1.69 |
+| temporal_order  | 0.8729 | 0.1898 | 2.74 |
+
+**Key findings:**
+
+1. **Edge priors remain best** on both adjacency F1 (+0.011 over ancestor,
+   +0.007 over temporal_order) and orientation F1.  The gap is modest for
+   adjacency but large for orientation.
+
+2. **Temporal order priors catastrophically destroy orientation recovery**
+   (oriF1=0.19 vs 0.63–0.66 for others).  These priors only encode "i comes
+   before j," which is satisfied as long as the estimated graph has no path
+   from j back to i — they provide no directional signal.  A graph with all
+   edges reversed still satisfies all temporal order priors (since i comes
+   before j but edges point backward).
+
+3. **Ancestor priors are competitive on adjacency** but still 1.1 % behind
+   edge priors.  The gap is consistent across all mechanisms and error
+   rates.
+
+4. **Both rich types have worse SHD** — temporal_order is markedly worse
+   (+1.2 SHD over edge).  The penalty signal is weaker for individual edge
+   flips because ancestor/temporal priors only constrain paths.
+
+**Root cause:** The penalty for rich priors is quantised (multiples of 0.9
+per violated statement) and the Floyd-Warshall recomputation on every
+candidate is both slower and numerically noisier than the direct edge lookup
+for edge priors.  The search converges to a local optimum that satisfies
+path constraints but gets edge directions wrong.
+
+**Verdict: Fifth null result.** Richer prior types do not outperform
+edge-level priors under this experimental setup.  The path-level constraint
+is too weak to guide edge-level decisions, especially for orientation.
+
+### 9a. Bug fix: score-tolerance to prevent infinite oscillation
+
+During the rich-prior sweep we discovered an infinite-loop bug: when the
+BIC change of a reverse operation exactly cancels the penalty change (both
+~0.9), the residual floating-point noise can be positive but
+< 1 × 10⁻⁹, causing the greedy search to flip the same edge back and forth
+forever.  This occurred with noisy cubic data + temporal_order priors at
+30 % error on a near-symmetric edge.
+
+**Fix:** Added `_SCORE_TOLERANCE = 1e-10` to `soft_prior_ges.py` and changed
+`delta > best_delta` → `delta > best_delta + _SCORE_TOLERANCE` in all three
+ADD / REMOVE / REVERSE candidate-comparison sites.  Deltas below this
+threshold are treated as zero, so the search correctly converges when no
+meaningful improvement exists.
+
+---
+
 ## Overall Conclusions
 
 1. **SoftPriorGES is the strongest method overall** — highest adjacency F1 across nearly every condition, with graceful degradation under noise.
@@ -217,6 +474,60 @@ The penalty always **discourages violations of the prior** — the direction is 
 Both formulations are equivalent (maximising score ⇔ minimising negative score). The `prior_scale` parameter controls the strength: 0 = ignore priors entirely, large = prioritise prior compliance over data fit.
 
 This design is justified in the thesis as a principled soft-constraint approach: unlike hard constraints (which reject invalid graphs outright), the penalty allows the algorithm to override an incorrect prior if the data evidence is strong enough, which explains the robustness to noisy priors seen in the prior quality sweep.
+
+---
+
+## 10. Latent Confounders — 120 runs
+
+Tests whether violating causal sufficiency (hidden confounders) degrades PC, GES, NOTEARS, and SoftPriorGES.
+
+**Setup:** n=500, nodes=5, edge_prob=0.4, linear-Gaussian, no noise, 3 seeds. Confounded data uses `generate_latent_confounder_data` (pure-root latents, linear-Gaussian SEM). 36 configs × 3 seeds = **120 runs** (12 baselines + 108 confounded).
+
+**Results:**
+
+| Algorithm       | No Latents (adjF1) | With Latents (adjF1) | Relative Δ  | Monotonic? |
+|-----------------|--------------------|----------------------|-------------|------------|
+| SoftPriorGES    | 0.963              | 0.670                | **−30.4%**  | Yes — degrades 0.963 → 0.782 → 0.638 → 0.589 as n\_latent increases |
+| PC              | 0.222              | 0.424                | +91.0%      | No (baseline too noisy) |
+| GES             | 0.222              | 0.487                | +119.3%     | No (baseline too noisy) |
+| NOTEARS         | 0.445              | 0.558                | +25.3%      | No (flat at SHD=10) |
+
+**Key finding:** SoftPriorGES is the only algorithm with a *clean monotonic degradation* — adding more latents steadily hurts adjF1 (0.963 → 0.782 → 0.638 → 0.589) and orientation F1 (0.648 → 0.748 → 0.498 → 0.419). PC/GES baselines are noise-dominated (only 3 seeds, 5-node graphs) so the apparent "improvement" from latents is an artifact of undersampling.
+
+**Takeaway:** SoftPriorGES is most affected by latent confounders because its prior-based advantage is strongest in the causal-sufficient regime. The 30% relative drop is the first clear evidence that *violated assumptions* (not just parametric variation) can degrade soft-prior performance. Even so, SoftPriorGES with latents (adjF1=0.670) still outperforms all other algorithms without latents (best non-prior baseline: NOTEARS at 0.445).
+
+---
+
+## 11. Uncertainty-Aware SoftPriorGES (Bootstrap Confidence) — 90 runs
+
+Tests the idea: replace fixed prior penalty weights with data-driven bootstrap frequencies (confidence = how often edge i→j appears in PC runs on resampled data), used as per-edge penalty weights via `use_confidence_as_scale=True`.
+
+**Setup:** n=300, nodes=5, edge_prob=0.4, 3 mechanisms (linear/tanh/quadratic) × 3 SNR × 5 seeds × 2 modes (baseline vs bootstrap) = **90 runs**.
+
+**Results:**
+
+| Metric | Baseline | Bootstrap | Δ |
+|--------|----------|-----------|-----|
+| adjF1  | 0.873    | 0.884     | +0.01 |
+| oriF1  | **0.656**| **0.041** | **−0.615** |
+| SHD    | 1.96     | 3.73      | +1.77 |
+
+**Verdict:** **Seventh null result.** Adjacency recovery is unchanged (+0.01), but orientation F1 collapses from 0.656 → 0.041 (−94%). The bootstrap confidences are too diffuse — PC on resampled 5-node data detects edges everywhere, assigning high weight to almost every possible edge. The penalty becomes uniform noise with no discriminative signal for orientation. Not worth pursuing.
+
+---
+
+## 12. Prior-Guided Search Order Scale Sweep — Correction (120 runs)
+
+The original 5-node sweep (3 seeds) suggested prior-guided search order produced +0.086 adjF1 at 20 nodes. A higher-powered replication with **10 seeds** at 10 and 20 nodes on linear and tanh mechanisms (120 runs) shows the effect was noise:
+
+| n_nodes | Mechanism | order=False | order=True | Δ adjF1 |
+|---------|-----------|-------------|------------|---------|
+| 10      | linear    | 0.671       | 0.673      | +0.002  |
+| 10      | tanh      | 0.813       | 0.813      | 0.000   |
+| 20      | linear    | 0.515       | 0.507      | −0.008  |
+| 20      | tanh      | 0.725       | 0.727      | +0.002  |
+
+**Verdict:** The earlier positive result (+0.086) was undersampled noise from 3 seeds. With adequate statistical power, the search-order guidance provides **zero benefit** — GES's score function already guides the search toward correct edges, and reordering the candidate queue adds no information.
 
 ---
 

@@ -44,6 +44,11 @@ def run_two_stage_hybrid(
 	top_k_edges: int | None = None,
 	w_threshold: float = 0.3,
 	use_confidence_as_scale: bool = False,
+	bayesian_update_eta: float = 0.0,
+	bayesian_update_threshold: float = 0.1,
+	bayesian_update_freq: int = 5,
+	bayesian_confidence_min: float = 0.05,
+	bayesian_confidence_max: float = 1.0,
 ) -> AlgorithmResult:
 	"""Run the two-stage hybrid causal discovery algorithm.
 
@@ -131,6 +136,11 @@ def run_two_stage_hybrid(
 		w_threshold=w_threshold,
 		skeleton_mask=skeleton,
 		use_confidence_as_scale=use_confidence_as_scale,
+		bayesian_update_eta=bayesian_update_eta,
+		bayesian_update_threshold=bayesian_update_threshold,
+		bayesian_update_freq=bayesian_update_freq,
+		bayesian_confidence_min=bayesian_confidence_min,
+		bayesian_confidence_max=bayesian_confidence_max,
 	)
 
 	return AlgorithmResult(
