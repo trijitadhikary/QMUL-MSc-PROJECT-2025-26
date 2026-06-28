@@ -34,7 +34,7 @@ from __future__ import annotations
 import numpy as np
 
 from src.generators.linear_gaussian import SyntheticDataset
-from src.generators.prior_knowledge import PriorKnowledgeSet
+from src.generators.prior_knowledge import PriorKnowledgeSet, PriorStatement
 from src.models.result import AlgorithmResult
 
 
@@ -96,11 +96,22 @@ def _scale_for_statement(
 	return present_scale if edge_present else absent_scale
 
 
+def _effective_weight(s: PriorStatement, prior_scale: float, use_confidence_as_scale: bool) -> float:
+	"""Return the effective penalty weight for a single statement.
+
+	When ``use_confidence_as_scale=True``, uses per-edge ``s.penalty_weight``
+	directly.  Otherwise returns ``prior_scale × λ_ij`` (current behaviour).
+	"""
+	return s.penalty_weight if use_confidence_as_scale else prior_scale * s.confidence
+
+
 def _prior_penalty(
 	adj: np.ndarray,
 	priors: PriorKnowledgeSet,
 	present_scale: float = 1.0,
 	absent_scale: float = 1.0,
+	prior_scale: float = 1.0,
+	use_confidence_as_scale: bool = False,
 ) -> float:
 	"""Total prior penalty for a binary adjacency matrix.
 
@@ -108,9 +119,9 @@ def _prior_penalty(
 	  - ``edge_present=True``  and adj[i, j] = 0  (claimed edge is missing)
 	  - ``edge_present=False`` and adj[i, j] = 1  (forbidden edge is present)
 
-	Each violation contributes ``λ_ij × scale`` to the penalty, where the
-	scale is ``present_scale`` for present statements and ``absent_scale``
-	for absent statements — allowing asymmetric directional weighting.
+	Each violation contributes ``W_ij × scale`` where ``W_ij`` is the
+	effective weight (see ``_effective_weight``) and ``scale`` is
+	``present_scale`` / ``absent_scale``.
 
 	Returns a non-negative float; subtracted from the BIC in S_total.
 	"""
@@ -122,7 +133,7 @@ def _prior_penalty(
 		)
 		if violated:
 			scale = _scale_for_statement(present_scale, absent_scale, s.edge_present)
-			penalty += s.confidence * scale
+			penalty += _effective_weight(s, prior_scale, use_confidence_as_scale) * scale
 	return penalty
 
 
@@ -134,8 +145,14 @@ def _delta_prior_penalty(
 	new_val: int,
 	present_scale: float = 1.0,
 	absent_scale: float = 1.0,
+	prior_scale: float = 1.0,
+	use_confidence_as_scale: bool = False,
 ) -> float:
-	"""Change in prior penalty if adj[i, j] is set to new_val."""
+	"""Change in prior penalty if adj[i, j] is set to new_val.
+
+	The effective weight per statement is computed by ``_effective_weight``
+	(see ``_prior_penalty``).
+	"""
 	delta = 0.0
 	for s in priors.statements:
 		if s.i != i or s.j != j:
@@ -147,10 +164,11 @@ def _delta_prior_penalty(
 			not s.edge_present and new_val
 		)
 		scale = _scale_for_statement(present_scale, absent_scale, s.edge_present)
+		w = _effective_weight(s, prior_scale, use_confidence_as_scale)
 		if old_violated and not new_violated:
-			delta -= s.confidence * scale  # penalty reduced
+			delta -= w * scale  # penalty reduced
 		elif not old_violated and new_violated:
-			delta += s.confidence * scale  # penalty increased
+			delta += w * scale  # penalty increased
 	return delta
 
 
@@ -188,8 +206,14 @@ def _greedy_dag_search(
 	prior_search_order: bool = False,
 	skip_absent_prior_edges: bool = False,
 	initial_adj: np.ndarray | None = None,
+	use_confidence_as_scale: bool = False,
 ) -> np.ndarray:
-	"""Greedy hill-climbing maximising BIC − prior_scale · prior_penalty.
+	"""Greedy hill-climbing maximising BIC − prior_penalty.
+
+	When ``use_confidence_as_scale=False`` (default), the penalty is
+	``prior_scale × Σ λ_ij × I[violated]``.
+	When ``use_confidence_as_scale=True``, it is ``Σ α_ij × I[violated]``
+	where α_ij = ``s.penalty_weight``, per-edge, replacing the global scale.
 
 	Considers three operations at each step:
 	  - Add edge i → j (if not present and result is acyclic)
@@ -264,9 +288,9 @@ def _greedy_dag_search(
 					_bic_local(X, j, new_parents_j) - local_scores[j]
 				)
 				adj[i, j] = 0  # restore before penalty delta
-				delta_pen = _delta_prior_penalty(adj, priors, i, j, 1, present_penalty_scale, absent_penalty_scale)
+				delta_pen = _delta_prior_penalty(adj, priors, i, j, 1, present_penalty_scale, absent_penalty_scale, prior_scale, use_confidence_as_scale)
 				adj[i, j] = 1  # restore for the code below
-				delta = delta_bic - prior_scale * delta_pen
+				delta = delta_bic - delta_pen
 				if delta > best_delta:
 					best_delta = delta
 					best_op = ("add", i, j)
@@ -286,9 +310,9 @@ def _greedy_dag_search(
 						_bic_local(X, j, new_parents_j) - local_scores[j]
 					)
 					adj[i, j] = 1  # restore before penalty delta
-					delta_pen = _delta_prior_penalty(adj, priors, i, j, 0, present_penalty_scale, absent_penalty_scale)
+					delta_pen = _delta_prior_penalty(adj, priors, i, j, 0, present_penalty_scale, absent_penalty_scale, prior_scale, use_confidence_as_scale)
 					adj[i, j] = 0  # restore for the code below
-					delta = delta_bic - prior_scale * delta_pen
+					delta = delta_bic - delta_pen
 					if delta > best_delta:
 						best_delta = delta
 						best_op = ("remove", i, j)
@@ -307,12 +331,12 @@ def _greedy_dag_search(
 						adj[i, j] = 1  # restore before penalty delta
 						adj[j, i] = 0
 						delta_pen = (
-							_delta_prior_penalty(adj, priors, i, j, 0, present_penalty_scale, absent_penalty_scale)
-							+ _delta_prior_penalty(adj, priors, j, i, 1, present_penalty_scale, absent_penalty_scale)
+							_delta_prior_penalty(adj, priors, i, j, 0, present_penalty_scale, absent_penalty_scale, prior_scale, use_confidence_as_scale)
+							+ _delta_prior_penalty(adj, priors, j, i, 1, present_penalty_scale, absent_penalty_scale, prior_scale, use_confidence_as_scale)
 						)
 						adj[i, j] = 0  # restore for the code below
 						adj[j, i] = 1
-						delta = delta_bic - prior_scale * delta_pen
+						delta = delta_bic - delta_pen
 						if delta > best_delta:
 							best_delta = delta
 							best_op = ("reverse", i, j)
@@ -341,7 +365,7 @@ def _greedy_dag_search(
 				local_scores[i] = _bic_local(
 					X, i, list(np.where(adj[:, i] == 1)[0])
 				)
-			current_penalty = _prior_penalty(adj, priors, present_penalty_scale, absent_penalty_scale)
+			current_penalty = _prior_penalty(adj, priors, present_penalty_scale, absent_penalty_scale, prior_scale, use_confidence_as_scale)
 			improved = True
 
 	return adj
@@ -378,12 +402,16 @@ def run_soft_prior_ges(
 	absent_penalty_scale: float = 1.0,
 	prior_search_order: bool = False,
 	initial_adj: np.ndarray | None = None,
+	use_confidence_as_scale: bool = False,
 ) -> AlgorithmResult:
 	"""Run soft-prior greedy score-based search on a pre-generated dataset.
 
 	The combined score maximised is:
 
-	    S_total(G | D) = BIC(G | D) − prior_scale · Σ λ_ij · I[violated]
+	    S_total(G | D) = BIC(G | D) − Σ penalty_ij(G)
+
+	where ``penalty_ij(G)`` is the effective weight of statement (i,j) when
+	the graph violates it (zero otherwise).
 
 	Parameters
 	----------
@@ -392,19 +420,23 @@ def run_soft_prior_ges(
 	priors:
 		``PriorKnowledgeSet`` from ``generate_prior_knowledge``.
 	prior_scale:
-		Global multiplier for the prior penalty term.  Set to 0 to recover
-		standard greedy BIC search (equivalent to NOTEARS-free GES).
-		Higher values give more weight to prior beliefs over data evidence.
+		Global multiplier for the prior penalty term when
+		``use_confidence_as_scale=False`` (default).  Set to 0 to recover
+		standard greedy BIC search.  Ignored when ``use_confidence_as_scale=True``.
 	present_penalty_scale:
-		Multiplier on the confidence of *present* (edge-exists) statements.
+		Multiplier on the weight of *present* (edge-exists) statements.
 		Used to asymmetrically weight forward vs. reverse directional priors.
 	absent_penalty_scale:
-		Multiplier on the confidence of *absent* (edge-forbidden) statements.
+		Multiplier on the weight of *absent* (edge-forbidden) statements.
 		Used to asymmetrically weight forward vs. reverse directional priors.
 	prior_search_order:
 		If True, present-prior edges are evaluated first during the ADD
 		phase and absent-prior edges are skipped.  This biases the search
 		toward adding known structure before exploring uncertain territory.
+	use_confidence_as_scale:
+		If ``True``, use per-edge ``s.penalty_weight`` instead of
+		``prior_scale × s.confidence``.  ``prior_scale`` parameter is
+		ignored.
 
 	Returns
 	-------
@@ -426,6 +458,7 @@ def run_soft_prior_ges(
 		absent_penalty_scale=absent_penalty_scale,
 		prior_search_order=prior_search_order,
 		initial_adj=initial_adj,
+		use_confidence_as_scale=use_confidence_as_scale,
 	)
 
 	return AlgorithmResult(

@@ -43,6 +43,7 @@ def run_two_stage_hybrid(
 	orient_from_weights: bool = False,
 	top_k_edges: int | None = None,
 	w_threshold: float = 0.3,
+	use_confidence_as_scale: bool = False,
 ) -> AlgorithmResult:
 	"""Run the two-stage hybrid causal discovery algorithm.
 
@@ -54,6 +55,7 @@ def run_two_stage_hybrid(
 		``PriorKnowledgeSet`` from ``generate_prior_knowledge``.
 	prior_scale:
 		Global multiplier for the prior penalty in *both* stages.
+		Ignored when ``use_confidence_as_scale=True``.
 	present_penalty_scale:
 		Multiplier on present-statement confidences.
 	absent_penalty_scale:
@@ -102,6 +104,7 @@ def run_two_stage_hybrid(
 		absent_penalty_scale=absent_penalty_scale,
 		prior_search_order=True,
 		skip_absent_prior_edges=False,
+		use_confidence_as_scale=use_confidence_as_scale,
 	)
 
 	skeleton = ((stg1_dag + stg1_dag.T) > 0).astype(np.float64)
@@ -127,6 +130,7 @@ def run_two_stage_hybrid(
 		top_k_edges=top_k_edges,
 		w_threshold=w_threshold,
 		skeleton_mask=skeleton,
+		use_confidence_as_scale=use_confidence_as_scale,
 	)
 
 	return AlgorithmResult(

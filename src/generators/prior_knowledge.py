@@ -51,11 +51,16 @@ class PriorStatement:
 	confidence:
 		λ_ij ∈ (0, 1].  Higher values impose a stronger penalty on graphs
 		that violate this statement.
+	penalty_weight:
+		Per-edge scale α_ij that replaces the global ``prior_scale`` when
+		``use_confidence_as_scale=True`` in model calls.  Default 1.0 is
+		effectively neutral (no per-edge modulation).
 	"""
 	i: int
 	j: int
 	edge_present: bool
 	confidence: float
+	penalty_weight: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -112,6 +117,7 @@ class PriorKnowledgeSet:
 # ---------------------------------------------------------------------------
 
 ConfidenceScheme = Literal["fixed", "uniform_random", "tiered"]
+PerEdgeScaleScheme = Literal["random", "uniform", "correctness_proportional"]
 PriorMode = Literal["adjacency", "orientation"]
 
 _TIERED_LEVELS = [0.3, 0.6, 0.9]  # weak / moderate / strong
@@ -132,6 +138,47 @@ def _assign_confidences(
 	raise ValueError(f"Unknown confidence scheme: {scheme!r}")
 
 
+def _compute_penalty_weights(
+	n_statements: int,
+	scheme: PerEdgeScaleScheme,
+	confidences: np.ndarray,
+	is_correct: np.ndarray | None,
+	rng: np.random.Generator,
+) -> np.ndarray:
+	"""Compute per-edge penalty weights α_ij.
+
+	Parameters
+	----------
+	n_statements:
+		Number of prior statements.
+	scheme:
+		One of ``"random"``, ``"uniform"``, ``"correctness_proportional"``.
+	confidences:
+		λ_ij values for each statement (shape ``(n_statements,)``).
+	is_correct:
+		Boolean array indicating whether each statement matches ground truth
+		(used by ``"correctness_proportional"``).  ``None`` for other schemes.
+	rng:
+		Random generator instance.
+
+	Returns
+	-------
+	np.ndarray
+		Penalty weight per statement.
+	"""
+	if scheme == "random":
+		alpha = rng.uniform(0.1, 2.0, size=n_statements)
+		return alpha * confidences
+	if scheme == "uniform":
+		return confidences  # α_ij = 1 ⇒ penalty_weight = confidence
+	if scheme == "correctness_proportional":
+		if is_correct is None:
+			raise ValueError("is_correct required for correctness_proportional scheme.")
+		alpha = np.where(is_correct, 2.0, 0.5)
+		return alpha * confidences
+	raise ValueError(f"Unknown per-edge scale scheme: {scheme!r}")
+
+
 # ---------------------------------------------------------------------------
 # Main generator
 # ---------------------------------------------------------------------------
@@ -144,6 +191,7 @@ def generate_prior_knowledge(
 	confidence_scheme: ConfidenceScheme = "fixed",
 	fixed_confidence: float = 0.9,
 	prior_mode: PriorMode = "adjacency",
+	per_edge_scale_scheme: PerEdgeScaleScheme | None = None,
 	seed: int = 0,
 ) -> PriorKnowledgeSet:
 	"""Derive prior statements from a ground-truth adjacency matrix.
@@ -168,7 +216,7 @@ def generate_prior_knowledge(
 		Only used in ``"adjacency"`` mode.  If ``True``, statements about
 		edges that are truly absent are included (subject to *coverage*).
 	confidence_scheme:
-		How confidence weights are assigned:
+		How confidence weights λ_ij are assigned:
 
 		* ``"fixed"``          — all statements get ``fixed_confidence``.
 		* ``"uniform_random"`` — each λ_ij ~ Uniform(0.1, 1.0).
@@ -185,6 +233,15 @@ def generate_prior_knowledge(
 		* **"orientation"** — for each sampled true edge i→j, generates
 		  *two* statements: ``(i,j, present=True)`` and ``(j,i, present=False)``.
 		  This directly encodes directional signal.
+	per_edge_scale_scheme:
+		How per-edge penalty weights α_ij are computed (replaces global
+		``prior_scale`` in models when ``use_confidence_as_scale=True``):
+
+		* ``None`` — no per-edge scaling (backward compatible).
+		* ``"random"`` — α_ij ~ Uniform(0.1, 2.0), independent of confidence.
+		* ``"uniform"`` — α_ij = 1.0 for all edges.
+		* ``"correctness_proportional"`` — α_ij = 2.0 for **correct**
+		  statements, 0.5 for **incorrect** (flipped) statements.
 	seed:
 		Random seed for reproducibility.
 
@@ -213,6 +270,13 @@ def generate_prior_knowledge(
 		raise ValueError("confidence_scheme must be 'fixed', 'uniform_random', or 'tiered'.")
 	if prior_mode not in ("adjacency", "orientation"):
 		raise ValueError("prior_mode must be 'adjacency' or 'orientation'.")
+	if per_edge_scale_scheme is not None and per_edge_scale_scheme not in (
+		"random", "uniform", "correctness_proportional"
+	):
+		raise ValueError(
+			f"per_edge_scale_scheme must be None, 'random', 'uniform', "
+			f"or 'correctness_proportional', got {per_edge_scale_scheme!r}."
+		)
 
 	rng = np.random.default_rng(seed)
 
@@ -259,9 +323,23 @@ def generate_prior_knowledge(
 			error_indices = rng.choice(n_statements, size=n_errors, replace=False)
 			edge_present_flags[error_indices] = ~edge_present_flags[error_indices]
 
+		# Compute per-edge penalty weights if requested.
+		if per_edge_scale_scheme is not None:
+			original_edge_present = np.array([ep for _, _, ep in paired_stmts], dtype=bool)
+			is_correct = (edge_present_flags == original_edge_present)
+			penalty_weights = _compute_penalty_weights(
+				n_statements=n_statements,
+				scheme=per_edge_scale_scheme,
+				confidences=confidences,
+				is_correct=is_correct,
+				rng=rng,
+			)
+		else:
+			penalty_weights = confidences  # penalty_weight=confidence acts as neutral 1.0
+
 		statements: list[PriorStatement] = [
-			PriorStatement(i=i, j=j, edge_present=bool(ep), confidence=float(conf))
-			for (i, j, _), ep, conf in zip(paired_stmts, edge_present_flags, confidences)
+			PriorStatement(i=i, j=j, edge_present=bool(ep), confidence=float(conf), penalty_weight=float(pw))
+			for (i, j, _), ep, conf, pw in zip(paired_stmts, edge_present_flags, confidences, penalty_weights)
 		]
 
 		actual_coverage = n_to_select / n_true_edges if n_true_edges > 0 else 0.0
@@ -315,14 +393,30 @@ def generate_prior_knowledge(
 		error_indices = rng.choice(n_to_select, size=n_errors, replace=False)
 		edge_present_flags[error_indices] = ~edge_present_flags[error_indices]
 
+	if per_edge_scale_scheme is not None:
+		original_edge_present = np.array(
+			[bool(adjacency[i, j]) for i, j in selected_pairs], dtype=bool
+		)
+		is_correct = (edge_present_flags == original_edge_present)
+		penalty_weights = _compute_penalty_weights(
+			n_statements=n_to_select,
+			scheme=per_edge_scale_scheme,
+			confidences=confidences,
+			is_correct=is_correct,
+			rng=rng,
+		)
+	else:
+		penalty_weights = confidences
+
 	statements = [
 		PriorStatement(
 			i=i,
 			j=j,
 			edge_present=bool(ep),
 			confidence=float(conf),
+			penalty_weight=float(pw),
 		)
-		for (i, j), ep, conf in zip(selected_pairs, edge_present_flags, confidences)
+		for (i, j), ep, conf, pw in zip(selected_pairs, edge_present_flags, confidences, penalty_weights)
 	]
 
 	actual_coverage = n_to_select / total_directed_pairs if total_directed_pairs > 0 else 0.0

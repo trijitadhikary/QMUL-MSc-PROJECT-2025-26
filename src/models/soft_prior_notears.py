@@ -38,7 +38,7 @@ from scipy.linalg import expm
 from scipy.optimize import minimize
 
 from src.generators.linear_gaussian import SyntheticDataset
-from src.generators.prior_knowledge import PriorKnowledgeSet
+from src.generators.prior_knowledge import PriorKnowledgeSet, PriorStatement
 from src.models.notears import _weights_to_adjacency
 from src.models.result import AlgorithmResult
 
@@ -50,12 +50,23 @@ PriorPenaltyMode = Literal["additive", "multiplicative"]
 # Prior penalty (continuous / differentiable)
 # ---------------------------------------------------------------------------
 
+def _effective_weight(s: PriorStatement, prior_scale: float, use_confidence_as_scale: bool) -> float:
+	"""Return the effective penalty weight for a single statement.
+
+	When ``use_confidence_as_scale=True``, uses per-edge ``s.penalty_weight``
+	directly.  Otherwise returns ``prior_scale × λ_ij`` (current behaviour).
+	"""
+	return s.penalty_weight if use_confidence_as_scale else prior_scale * s.confidence
+
+
 def _prior_penalty_and_grad(
 	W: np.ndarray,
 	priors: PriorKnowledgeSet,
 	present_sharpness: float,
 	absent_penalty_scale: float = 1.0,
 	present_penalty_shape: PresentPenaltyShape = "exp",
+	prior_scale: float = 1.0,
+	use_confidence_as_scale: bool = False,
 ) -> tuple[float, np.ndarray]:
 	"""Compute the total soft-prior penalty and its gradient w.r.t. W.
 
@@ -69,23 +80,31 @@ def _prior_penalty_and_grad(
 		α (shape parameter) for present penalties.  Interpretation depends
 		on ``present_penalty_shape`` (see module docstring).
 	absent_penalty_scale:
-		Multiplier on the confidence of *absent* (edge-forbidden) statements,
+		Multiplier on the weight of *absent* (edge-forbidden) statements,
 		allowing asymmetric weighting between forward and reverse directional
 		priors.  1.0 = treat present and absent statements equally (default).
 	present_penalty_shape:
 		Shape function for present-prior penalties (default ``"exp"``).
+	prior_scale:
+		Global multiplier for the prior penalty when
+		``use_confidence_as_scale=False`` (default).  Ignored when ``True``.
+	use_confidence_as_scale:
+		If ``True``, use per-edge ``s.penalty_weight`` instead of
+		``prior_scale × s.confidence``.
 
 	Returns
 	-------
 	tuple[float, np.ndarray]
-		(penalty_value, gradient matrix of same shape as W).
+		(penalty_value, gradient matrix of same shape as W).  Both already
+		include the effective scaling (``prior_scale × λ`` or ``α``).
 	"""
 	penalty = 0.0
 	grad = np.zeros_like(W)
 	eps = 1e-8
 
 	for s in priors.statements:
-		i, j, lam = s.i, s.j, s.confidence
+		i, j = s.i, s.j
+		lam = _effective_weight(s, prior_scale, use_confidence_as_scale)
 		w_ij = W[i, j]
 		w2 = w_ij ** 2
 		if s.edge_present:
@@ -156,13 +175,16 @@ def _soft_prior_notears_linear(
 	rho_max: float = 1e16,
 	w_threshold: float = 0.3,
 	skeleton_mask: np.ndarray | None = None,
+	use_confidence_as_scale: bool = False,
 ) -> np.ndarray:
 	"""Augmented Lagrangian loop with soft prior penalty (internal).
 
 	``prior_penalty_mode`` controls how prior information enters the objective:
 
-	* ``"additive"`` (default): prior_scale · Σ λ_ij · penalty_ij(W) is added
-	  to the objective, with the standard scalar L1 term lambda₁ · ||W||₁.
+	* ``"additive"`` (default): Σ W_ij · penalty_ij(W) is added to the
+	  objective, where W_ij is the effective weight (prior_scale × λ_ij
+	  or per-edge α).  The standard scalar L1 term lambda₁ · ||W||₁ is
+	  always present.
 	* ``"multiplicative"``: no additive penalty.  Instead the L1 coefficient
 	  is modulated per edge: for present priors L1 is reduced (multiplied by
 	  max(0, 1 - prior_scale)), for absent priors it is increased (multiplied
@@ -201,10 +223,11 @@ def _soft_prior_notears_linear(
 			return np.inf, np.zeros_like(w_flat)
 		if prior_penalty_mode == "additive":
 			prior_pen, g_prior = _prior_penalty_and_grad(
-				W_, priors, present_sharpness, absent_penalty_scale, present_penalty_shape
+				W_, priors, present_sharpness, absent_penalty_scale, present_penalty_shape,
+				prior_scale, use_confidence_as_scale,
 			)
-			aug_lag = loss + (alpha + 0.5 * rho * h) * h + prior_scale * prior_pen
-			g_aug_lag = g_loss + (alpha + rho * h) * g_h + prior_scale * g_prior
+			aug_lag = loss + (alpha + 0.5 * rho * h) * h + prior_pen
+			g_aug_lag = g_loss + (alpha + rho * h) * g_h + g_prior
 		else:
 			aug_lag = loss + (alpha + 0.5 * rho * h) * h
 			g_aug_lag = g_loss + (alpha + rho * h) * g_h
@@ -286,14 +309,18 @@ def run_soft_prior_notears(
 	rho_max: float = 1e16,
 	w_threshold: float = 0.3,
 	skeleton_mask: np.ndarray | None = None,
+	use_confidence_as_scale: bool = False,
 ) -> AlgorithmResult:
 	"""Run soft-prior-augmented NOTEARS on a pre-generated dataset.
 
 	When ``prior_penalty_mode="additive"`` (default), the objective is:
 
 	    min  (1/2n)||X − X W^T||² + λ₁||W||₁
-	         + prior_scale · Σ_{(i,j)∈P} λ_ij · penalty_ij(W)
+	         + Σ_{(i,j)∈P} W_ij · penalty_ij(W)
 	    s.t. h(W) = 0
+
+	where ``W_ij = prior_scale × λ_ij`` when ``use_confidence_as_scale=False``,
+	or ``W_ij = α_ij`` (per-edge from ``s.penalty_weight``) when ``True``.
 
 	When ``prior_penalty_mode="multiplicative"``, the prior modulates the L1
 	coefficient per edge instead of adding a separate penalty term.
@@ -308,14 +335,15 @@ def run_soft_prior_notears(
 	lambda1:
 		Base L1 sparsity regularisation on W.
 	prior_scale:
-		In additive mode: global multiplier for the prior penalty term.
+		In additive mode: global multiplier for the prior penalty when
+		``use_confidence_as_scale=False``.  Ignored when ``True``.
 		In multiplicative mode: modulation strength — present edges get L1
 		multiplied by ``max(0, 1 - prior_scale)``, absent edges by
 		``1 + prior_scale``.  Set to 0 for standard NOTEARS.
 	present_sharpness:
 		α parameter in present penalties (additive mode only).
 	absent_penalty_scale:
-		Multiplier on absent-statement confidences (additive mode only).
+		Multiplier on absent-statement weights (additive mode only).
 	present_penalty_shape:
 		Shape function for present-prior penalties (additive mode only).
 	prior_penalty_mode:
@@ -335,6 +363,10 @@ def run_soft_prior_notears(
 	w_threshold:
 		Weights with |W[i,j]| below this value are zeroed after optimisation.
 		Ignored when ``top_k_edges`` is set.
+	use_confidence_as_scale:
+		If ``True``, use per-edge ``s.penalty_weight`` instead of
+		``prior_scale × s.confidence``.  ``prior_scale`` is ignored in
+		additive mode.
 
 	Returns
 	-------
@@ -368,6 +400,7 @@ def run_soft_prior_notears(
 		rho_max=rho_max,
 		w_threshold=inner_threshold,
 		skeleton_mask=skeleton_mask,
+		use_confidence_as_scale=use_confidence_as_scale,
 	)
 
 	estimated_adj = _weights_to_adjacency(

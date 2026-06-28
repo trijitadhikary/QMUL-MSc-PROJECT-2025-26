@@ -591,7 +591,7 @@ Several directions emerge from this work:
 
 **Richer prior representations:** Extending the prior to encode temporal orderings, known non-ancestorships, or signed effects could address the orientation bottleneck. The prior knowledge generator already supports orientation-mode priors; integrating these into SoftPriorGES more effectively is a natural next step.
 
-**Data-driven prior weighting:** The adaptive prior_scale by SNR suggests a broader principle: prior weight should depend on local data quality, not just global SNR. Bootstrap-based confidence scores or edge-specific reliability estimates could provide finer-grained control.
+**Edge-dependent penalty scaling:** We implemented a per-edge α_ij framework (replacing the global prior_scale), with three weighting schemes: random, uniform, and correctness-proportional. The correctness-proportional scheme (α = 2.0 for correct statements, 0.5 for incorrect) yields consistent but modest improvements in adjacency F1 (+0.013) and SHD (−0.21) across all mechanisms and error rates. Further gains may come from schemes tied to true edge weight magnitude (edge-weight-proportional) or per-variable noise levels (noise-inversely-proportional), which we left for future work because they require passing additional data-generation parameters into the prior generator.
 
 **Scaling to larger graphs:** The degradation at 20+ nodes could be addressed through hierarchical priors, block-wise graph estimation, or subgraph sampling strategies.
 

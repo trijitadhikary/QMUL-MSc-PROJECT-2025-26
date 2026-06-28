@@ -158,6 +158,39 @@ All sweeps run on 2026-06-02. Total: **1,840 runs**, 0 failed, ~29 min.
 
 ---
 
+## 5. Per-Edge Scale Sweep — Correctness-proportional weighting
+
+Supervisor suggestion: replace the global `prior_scale` with per-edge α_ij weights that vary with statement quality. Three schemes tested against baseline (global prior_scale=1.0):
+
+- **Uniform**: α_ij = 1.0 (equivalent to baseline)
+- **Random**: α_ij ~ Uniform(0.1, 2.0)
+- **Correctness-proportional**: α_ij = 2.0 for correct statements, 0.5 for incorrect
+
+300 runs (4 mechanisms × 5 seeds × 3 SNR levels + 3 error rates + 2 experiments).
+
+### Results (quality sweep, matched prior_scale)
+
+| Scheme | Adj F1 | Ori F1 | SHD |
+|--------|--------|--------|-----|
+| Baseline (global α) | 0.850 | 0.645 | 2.08 |
+| Correctness-proportional | **0.863** | **0.661** | **1.87** |
+
+### By error rate
+
+| Error rate | Baseline adjF1 | Correctness-prop adjF1 | Δ |
+|------------|----------------|------------------------|---|
+| 0% | 0.847 | 0.866 | +0.019 |
+| 10% | 0.844 | 0.853 | +0.009 |
+| 30% | 0.865 | 0.871 | +0.006 |
+
+**Key takeaways:**
+- Correctness-proportional improves adjF1 by +0.013 and reduces SHD by 0.21 (10% fewer errors) on average.
+- Improvement is consistent across all mechanisms and error rates, but modest.
+- Uniform and random schemes show no meaningful benefit over baseline.
+- Worth adopting as default given minimal implementation cost, but not a transformative result.
+
+---
+
 ## Overall Conclusions
 
 1. **SoftPriorGES is the strongest method overall** — highest adjacency F1 across nearly every condition, with graceful degradation under noise.

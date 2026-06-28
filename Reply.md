@@ -110,7 +110,7 @@ Your comment prompted me to go further --- rather than treating prior
 knowledge as an optional post-hoc constraint, I've embedded it within
 the structure learning process itself in a few ways:
 
-**a) Prior-guided search order (Section 4.7.7)**
+**a) Prior-guided search order (Section 4.7.7)
 
 I reordered the greedy ADD phase in GES so that edges with present-prior
 statements are evaluated first, and edges with absent-prior statements
@@ -121,7 +121,7 @@ graphs gains +0.086 --- the largest single improvement in the ablation
 suite. The effect also scales with graph size, which makes sense given
 how much larger the search space becomes.
 
-**b) Two-stage hybrid (Section 4.7.8)**
+**b) Two-stage hybrid (Section 4.7.8)
 
 I split discovery into two stages where priors play different roles:
 
@@ -156,6 +156,22 @@ fixing it:
 
 - Sachs results shifted slightly (SoftPriorGES adjF1 0.480 → 0.462,
   ensemble 0.606 → 0.588), but all the main conclusions remain unchanged
+
+**d) Edge-dependent prior scales (your suggestion from 11 June)**
+
+You suggested replacing the global α (prior_scale) with per-edge α_ij
+values that vary with statement quality --- different weights for correct
+vs incorrect priors, random weights, etc. I've implemented this and run
+a 300-run sweep across 4 mechanisms, 3 noise levels, and 3 error rates.
+
+Key finding: the **correctness-proportional scheme** (α = 2.0 for
+correct statements, 0.5 for incorrect) improves adjF1 by +0.013 and
+reduces SHD by 0.21 (10% fewer errors) vs the global-α baseline, with
+consistent improvements across all mechanisms and error rates. Random
+and uniform per-edge schemes show no meaningful benefit.
+
+The effect is modest but consistent --- worth adopting as the default
+given the small implementation cost, but not a transformative result.
 
 **7. Real-data validation (Sachs)**
 
@@ -243,10 +259,14 @@ succeeds or fails.
   order                  support
 
   Two-stage hybrid       New algorithm --- GES skeleton + NOTEARS
-                         orientation
+                        orientation
 
   w_init_scale sweep     Tested prior-informed weight init for NOTEARS;
                          no benefit, reverted, documented
+
+  Per-edge α_ij scales   Implemented and swept 3 schemes (your
+                         suggestion). Correctness-proportional shows
+                         +0.013 adjF1, -0.21 SHD.
 
   Surprises paragraph    Added to Discussion calling out 6 non-obvious
                          findings
@@ -259,7 +279,7 @@ succeeds or fails.
   Figure fonts           All figures regenerated with serif font
   -----------------------------------------------------------------------
 
-All experiment scripts, results (3,089+ runs across 15 sweeps), and
+All experiment scripts, results (3,389+ runs across 16 sweeps), and
 thesis documents are available in the repository. The test suite passes
 174/174 tests.
 

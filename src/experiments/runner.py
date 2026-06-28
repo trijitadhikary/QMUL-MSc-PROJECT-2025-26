@@ -92,9 +92,18 @@ class ExperimentConfig:
 	prior_confidence_scheme:
 		How confidence weights are assigned: ``"fixed"``, ``"uniform_random"``,
 		or ``"tiered"``.
+	prior_per_edge_scale_scheme:
+		If not ``None``, use per-edge penalty weights instead of global
+		``prior_scale``.  Options: ``"random"``, ``"uniform"``,
+		``"correctness_proportional"``.
+	use_confidence_as_scale:
+		If ``True``, pass ``use_confidence_as_scale=True`` to soft-prior
+		models, making them use per-edge ``s.penalty_weight`` instead of
+		``prior_scale × s.confidence``.
 	prior_scale:
 		Global multiplier for the prior penalty (soft-prior methods only).
-		Ignored when *prior_scale_adaptive* is ``True``.
+		Ignored when *prior_scale_adaptive* is ``True`` or when
+		*use_confidence_as_scale* is ``True``.
 	prior_scale_adaptive:
 		If ``True``, compute ``prior_scale`` from ``snr`` automatically.
 		Uses ``_adaptive_prior_scale()`` — higher noise → higher scale.
@@ -145,6 +154,8 @@ class ExperimentConfig:
 	prior_coverage: float = 1.0
 	prior_error_rate: float = 0.0
 	prior_confidence_scheme: str = "fixed"
+	prior_per_edge_scale_scheme: str | None = None
+	use_confidence_as_scale: bool = False
 	prior_scale: float = 1.0
 	prior_scale_adaptive: bool = True
 	prior_present_penalty_scale: float = 1.0
@@ -185,6 +196,8 @@ class RunResult:
 	prior_coverage: float
 	prior_error_rate: float
 	prior_confidence_scheme: str
+	prior_per_edge_scale_scheme: str | None
+	use_confidence_as_scale: bool
 	prior_scale: float
 	prior_scale_adaptive: bool
 	prior_present_penalty_scale: float
@@ -266,6 +279,8 @@ def _run_single_internal(
 		prior_coverage=config.prior_coverage,
 		prior_error_rate=config.prior_error_rate,
 		prior_confidence_scheme=config.prior_confidence_scheme,
+		prior_per_edge_scale_scheme=config.prior_per_edge_scale_scheme,
+		use_confidence_as_scale=config.use_confidence_as_scale,
 		prior_scale=config.prior_scale,
 		prior_scale_adaptive=config.prior_scale_adaptive,
 		prior_present_penalty_scale=config.prior_present_penalty_scale,
@@ -334,6 +349,7 @@ def _run_single_internal(
 			error_rate=config.prior_error_rate,
 			confidence_scheme=config.prior_confidence_scheme,  # type: ignore[arg-type]
 			prior_mode=config.prior_mode,  # type: ignore[arg-type]
+			per_edge_scale_scheme=config.prior_per_edge_scale_scheme,  # type: ignore[arg-type]
 			seed=config.prior_seed,
 		)
 
@@ -375,6 +391,7 @@ def _run_single_internal(
 				present_penalty_scale=config.prior_present_penalty_scale,
 				absent_penalty_scale=config.prior_absent_penalty_scale,
 				prior_search_order=config.prior_search_order,
+				use_confidence_as_scale=config.use_confidence_as_scale,
 			)
 		elif config.algorithm == "SoftPriorNOTEARS":
 			result = run_soft_prior_notears(
@@ -388,6 +405,7 @@ def _run_single_internal(
 				w_threshold=w_threshold,
 				orient_from_weights=config.notears_orient_from_weights,
 				top_k_edges=config.notears_top_k_edges,
+				use_confidence_as_scale=config.use_confidence_as_scale,
 			)
 		elif config.algorithm == "TwoStageHybrid":
 			result = run_two_stage_hybrid(
@@ -402,6 +420,7 @@ def _run_single_internal(
 				w_threshold=w_threshold,
 				orient_from_weights=config.notears_orient_from_weights,
 				top_k_edges=config.notears_top_k_edges,
+				use_confidence_as_scale=config.use_confidence_as_scale,
 			)
 		else:
 			raise ValueError(f"Unknown algorithm: {config.algorithm!r}")

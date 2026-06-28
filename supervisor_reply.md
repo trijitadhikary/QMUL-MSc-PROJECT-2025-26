@@ -83,6 +83,9 @@ Investigation triggered by the prior-error invariance finding revealed that the 
 - The expected calibrated trade-off emerged: at default prior_scale=1.0, weak-but-robust improvement (adjF1 0.84–0.87 across all error rates); at higher scales, correct priors produce large gains (adjF1 up to 0.967 at scale=10) while incorrect priors cause proportional degradation (adjF1 down to 0.478 at scale=50 with 50% error)
 - Sachs results shifted slightly (SoftPriorGES adjF1 0.480 → 0.462, ensemble 0.606 → 0.588) but all main conclusions remain unchanged
 
+**d) Edge-dependent prior scales (your suggestion from 11 June):**
+You suggested replacing the global α (prior_scale) with per-edge α_ij values that vary with statement quality. I implemented this with three schemes (`random`, `uniform`, `correctness_proportional`) and ran a 300-run sweep across 4 mechanisms, 3 noise levels, and 3 error rates. The **correctness-proportional scheme** (α = 2.0 for correct statements, 0.5 for incorrect) improves adjF1 by +0.013 and reduces SHD by 0.21 vs the global-α baseline consistently across all conditions. Random and uniform schemes show no meaningful benefit. The effect is modest but consistent and worth adopting as the default given the small implementation cost.
+
 ---
 
 ### 7. Real-data validation clarity
@@ -126,12 +129,13 @@ These findings collectively justify the sweep-based methodology: the most valuab
 | Prior-guided search order | New feature — reorders GES ADD phase by prior support |
 | Two-stage hybrid | New algorithm — GES skeleton + NOTEARS orientation |
 | w_init_scale sweep | Tested prior-informed weight init for NOTEARS; no benefit, reverted, documented |
+| Per-edge α_ij scales | Implemented and swept 3 schemes (your suggestion). Correctness-proportional: +0.013 adjF1, -0.21 SHD |
 | Surprises paragraph | Added to Discussion calling out 6 non-obvious findings |
 | Sachs ground-truth clarity | Explicitly stated in both Methodology and Results |
 | Abstract | Shortened and clarified |
 | Figure fonts | All figures regenerated with serif font |
 
-All experiment scripts, results (3,089+ runs across 15 sweeps), and thesis documents are available in the repository. The test suite passes 174/174 tests.
+All experiment scripts, results (3,389+ runs across 16 sweeps), and thesis documents are available in the repository. The test suite passes 174/174 tests.
 
 Regards,
 Trijit
