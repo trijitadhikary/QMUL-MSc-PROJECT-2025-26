@@ -70,7 +70,7 @@ We operationalise this through three research questions:
 This dissertation makes the following contributions:
 \begin{enumerate}
     \item \textbf{Two soft-prior algorithms:} SoftPriorGES and SoftPriorNOTEARS, which augment existing frameworks with differentiable penalty terms.
-    \item \textbf{Comprehensive evaluation:} Over 2,800 runs across 14 parameter sweeps covering 5 algorithms, 4 mechanisms, 5 SNR levels, graph sizes from 5 to 20 nodes, and a dedicated degree-distribution sensitivity analysis.
+    \item \textbf{Comprehensive evaluation:} Over 4,400 runs across 22 parameter sweeps covering 5 algorithms, 4 mechanisms, 5 SNR levels, graph sizes from 5 to 20 nodes, and a dedicated degree-distribution sensitivity analysis.
     \item \textbf{Robustness demonstration:} Soft-prior methods consistently outperform baselines, degrade gracefully under noise, and provide weak-but-robust improvement with the default prior scale even when up to 50\% of prior statements are wrong.
     \item \textbf{Hyperparameter insights:} Systematic optimisation showing the default NOTEARS threshold of 0.3 is severely suboptimal.
     \item \textbf{Reproducible open-source implementation:} All code, experiment configurations, and results are publicly available.
@@ -426,6 +426,22 @@ Two-stage hybrid & $\mathbf{0.831\pm0.075}$ & $0.559\pm0.042$ \\
 
 The two-stage hybrid matches SoftPriorGES adjacency F1 on both linear and tanh data (identical values because Stage~1 skeleton is produced by the same prior-guided GES). Orientation F1 improves on linear data ($0.427\pm0.046$ vs.\ $0.403\pm0.106$ for SoftPriorGES) with substantially lower variance, indicating that NOTEARS's orientation step acts as a consistent post-processor. On tanh, SoftPriorNOTEARS alone achieves the best orientation ($0.745$) but at the cost of producing many spurious edges (high variance in estimated edge count). The hybrid approach avoids this pathology because the GES skeleton provides a hard constraint that prevents NOTEARS from exploring irrelevant edges. The two-stage design confirms that the prior can play complementary roles --- structural constraint in discovery, soft preference in orientation --- without requiring a single algorithm to handle both.
 
+\subsection{Supplementary Experiments and Null Results}
+
+Several additional investigations tested extensions to the core approach but produced null or negative results. These are documented here to provide a complete picture of the search space.
+
+\textbf{Bayesian Confidence Updating (432 runs):} An online update rule adjusted per-edge confidences after each optimisation step. Both NOTEARS and GES versions produce null results. For NOTEARS, L-BFGS-B converges in 15--25 iterations, too few for updates to redirect the trajectory. For GES, the update is self-reinforcing after convergence --- rewarding the search's own decisions rather than providing new signal.
+
+\textbf{Active Learning of Priors (50 runs):} Selecting which edge an expert should label next, based on bootstrap disagreement versus random selection, produces identical adjF1 at every budget. Even a single randomly selected prior saturates SoftPriorGES on 5-node graphs, leaving no room for active learning to improve.
+
+\textbf{Confidence Penalty Forms (216 runs):} Squared and negative-log penalty transformations were tested against the default linear form. Linear remains best overall (adjF1 0.879 vs 0.873 for neg-log, 0.857 for squared). Neg-log at SNR=1 paradoxically improves adjF1 but destroys orientation (oriF1 0.079 vs 0.674).
+
+\textbf{Richer Prior Types (216 runs):} Ancestor and temporal-ordering priors are weaker than edge-level priors (adjF1 0.880 for edge vs 0.869 ancestor, 0.873 temporal). Temporal order destroys orientation recovery (oriF1 0.19): it only constrains reachability, so a fully reversed graph still satisfies all temporal constraints.
+
+\textbf{Uncertainty-Aware Bootstrap (90 runs):} Replacing fixed penalty weights with data-driven bootstrap frequencies leaves adjF1 unchanged ($+0.01$) but collapses orientation F1 from 0.656 to 0.041 ($-94\%$). Bootstrap confidences are too diffuse on small graphs to provide discriminative signal.
+
+Together with the search-order correction (\S\ref{sec:search_order}), these seven null results confirm that the penalty mechanism itself --- not search heuristics, confidence adaptation, or richer prior representations --- is the effective component of SoftPriorGES.
+
 \section{Discussion}
 
 \subsection{Interpretation of Findings}
@@ -483,6 +499,7 @@ We have presented a systematic investigation of soft-prior augmentation for caus
     \item \textbf{Calibrated prior-data trade-off:} At default $\alpha=1.0$, weak-but-robust improvement across error rates; higher $\alpha$ amplifies both the benefit of correct priors and the harm of incorrect ones, giving practitioners a tunable parameter matching confidence in domain knowledge.
     \item \textbf{Threshold optimisation:} The default $w_{\text{threshold}}=0.3$ is severely suboptimal; 0.0 transforms NOTEARS into a usable baseline.
     \item \textbf{Orientation remains challenging:} Directional priors with NOTEARS show promise (oriF1 up to 0.72) but require further investigation.
+    \item \textbf{Latent confounders cause measurable degradation but SoftPriorGES remains robust:} A 120-run latent confounder sweep shows monotonic degradation (adjF1: 0.963~$\to$~0.782~$\to$~0.638~$\to$~0.589), a --30\% relative drop at $n_{\text{latent}}=4$. Even at the most confounded setting, SoftPriorGES beats every other algorithm's unconfounded baseline.
 \end{enumerate}
 
 The work provides actionable guidance: use SoftPriorGES with adjacency priors, set $w_{\text{threshold}}=0.0$ for linear data (or sweep $0.0$--$0.1$), and consider SoftPriorNOTEARS with directional priors for nonlinear settings where orientation recovery matters.
@@ -491,7 +508,7 @@ The work provides actionable guidance: use SoftPriorGES with adjacency priors, s
 
 This work opens several promising directions.
 
-\textbf{Richer prior representations:} Temporal orderings, known non-ancestorships, or signed effects could address the orientation bottleneck. Our adjacency-only priors help skeleton recovery but leave edge direction largely unresolved. \textbf{Data-driven prior weighting:} Edge-specific reliability estimates (e.g., from domain-expert confidence ratings or literature co-occurrence frequencies) could provide finer-grained control than a uniform scalar $\alpha$. \textbf{Scaling to larger graphs:} Hierarchical priors that decompose the graph into subproblems, or block-wise estimation with overlapping subgraphs, could extend these methods to 50--100+ node domains. \textbf{Beyond synthetic data:} Application to genomics (gene regulatory networks), climate science (teleconnection patterns), or economics (supply-chain dependencies) would test generalisability. \textbf{Bayesian calibration:} Replacing the scalar $\alpha$ sweep with marginal likelihood estimation or empirical Bayes methods would eliminate the need for validation data. \textbf{Adaptive threshold selection:} Developing data-driven rules for $w_{\text{threshold}}$ based on the weight distribution of the learned $W$ matrix could replace manual tuning.
+\textbf{Richer prior representations:} We tested ancestor and temporal\_order prior types in a 216-run sweep. Ancestor priors closely matched edge priors (adjF1 0.869 vs 0.880), but temporal\_order priors destroyed orientation recovery (oriF1 0.19 vs 0.66), likely because ordering-only constraints conflict with GES's greedy edge reversals. Signed effects and non-ancestorship constraints remain untested. \textbf{Data-driven prior weighting:} Edge-specific reliability estimates (e.g., from domain-expert confidence ratings or literature co-occurrence frequencies) could provide finer-grained control than a uniform scalar $\alpha$. \textbf{Scaling to larger graphs:} Hierarchical priors that decompose the graph into subproblems, or block-wise estimation with overlapping subgraphs, could extend these methods to 50--100+ node domains. \textbf{Beyond synthetic data:} Application to genomics (gene regulatory networks), climate science (teleconnection patterns), or economics (supply-chain dependencies) would test generalisability. \textbf{Bayesian calibration:} We tested Bayesian prior updating for NOTEARS and GES (two sweeps), yielding null results --- the BIC score already accounts for data likelihood. Calibrating the global $\alpha$ via marginal likelihood remains unexplored. \textbf{Adaptive threshold selection:} Developing data-driven rules for $w_{\text{threshold}}$ based on the weight distribution of the learned $W$ matrix could replace manual tuning.
 
 \begin{thebibliography}{00}
 

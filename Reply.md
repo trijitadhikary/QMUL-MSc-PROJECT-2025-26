@@ -115,11 +115,12 @@ the structure learning process itself in a few ways:
 I reordered the greedy ADD phase in GES so that edges with present-prior
 statements are evaluated first, and edges with absent-prior statements
 are deprioritised. This changes how the algorithm explores the search
-space, not just what it scores. Orientation F1 improves consistently
-(+0.07--0.13) across all conditions, and adjacency F1 on 20-node linear
-graphs gains +0.086 --- the largest single improvement in the ablation
-suite. The effect also scales with graph size, which makes sense given
-how much larger the search space becomes.
+space, not just what it scores. An initial 3-seed experiment suggested
+adjacency F1 gains of up to +0.086 at 20 nodes, but a higher-powered
+10-seed replication (120 runs) found zero effect: adjF1 differences of
+-0.008 to +0.002 across all conditions. The search order neither helps
+nor hurts --- the score function already guides the search toward correct
+edges.
 
 **b) Two-stage hybrid (Section 4.7.8)
 

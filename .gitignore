@@ -9,3 +9,14 @@ build/
 *.egg-info/
 .DS_Store
 Thumbs.db
+
+# LaTeX build artifacts
+thesis_latex/*.aux
+thesis_latex/*.log
+thesis_latex/*.out
+thesis_latex/*.pdf
+
+# Stale thesis backups
+thesis_Superceeded*
+thesis_raw.docx
+thesisdraft.docx

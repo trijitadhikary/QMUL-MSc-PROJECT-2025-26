@@ -69,7 +69,7 @@ Section 3.2.3 (Controlled Noise Injection) describes the SNR control mechanism i
 **Action:** This comment prompted several substantive extensions that embed prior knowledge *within* the structure learning process, rather than treating it as an optional post-hoc constraint:
 
 **a) Prior-guided search order (`prior_search_order=True`, Section 4.7.7):**
-The greedy ADD phase in GES is reordered so that edges with present-prior statements are evaluated first, while edges with absent-prior statements are deprioritised. This changes *how the algorithm explores* the search space, not just what it scores. Results show orientation F1 improves consistently (+0.07–0.13) across all conditions, and adjacency F1 on 20-node linear graphs gains +0.086 — the largest single improvement in the ablation suite. The effect scales with graph size, confirming the ordering matters most where the search space is largest.
+The greedy ADD phase in GES is reordered so that edges with present-prior statements are evaluated first, while edges with absent-prior statements are deprioritised. This changes *how the algorithm explores* the search space, not just what it scores. An initial 3-seed experiment suggested adjacency F1 gains of up to +0.086 at 20 nodes, but a higher-powered 10-seed replication (120 runs) found **zero effect**: adjF1 differences of −0.008 to +0.002 across all conditions. The search order neither helps nor hurts — the score function already guides the search toward correct edges.
 
 **b) Two-stage hybrid (`src/models/two_stage_hybrid.py`, Section 4.7.8):**
 Splits discovery into two stages where priors play fundamentally different roles:

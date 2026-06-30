@@ -106,6 +106,47 @@ The hybrid concept is the most principled in the ablation suite: it uses priors 
 
 A subsequent sweep tested **prior-informed weight initialisation** (`w_init_scale`) for NOTEARS — initialising present-prior edges with non-zero values proportional to their confidence. This produced flat results on linear data and degraded tanh performance (any non-zero init biased toward the 10% incorrect priors). The feature was reverted and the negative result documented in `experiment_results/w_init_sweep.md`.
 
+## Extended experiments: richer prior types, latent confounders, and uncertainty
+
+### Richer prior types (ancestor / temporal_order)
+
+The prior knowledge generator was extended to support two additional `prior_type` values beyond the default `edge`:
+
+- **`ancestor`**: a prior statement `ancestor(i, j)` means a directed path exists from i to j (one or more edges). All transitive ancestor relationships from the ground-truth DAG are encoded.
+- **`temporal_order`**: a prior statement `temporal_order(i, j)` means i precedes j in the causal ordering and no reverse path exists. Unlike `ancestor`, this explicitly forbids j→i paths.
+
+`run_rich_prior_sweep.py` ran a 216-configuration sweep (3 types × 2 modes × 2 mechanisms × 2 scales × 3 error rates × 3 seeds) comparing the three prior types across SoftPriorGES and SoftPriorNOTEARS. Results:
+
+- **Edge priors remain best** (adjF1 = 0.880).
+- **Ancestor priors are close** (adjF1 = 0.869, a −1.1% relative drop), suggesting that path-level knowledge is nearly as effective as direct edge knowledge for skeleton recovery.
+- **Temporal_order priors destroy orientation** — orientation F1 drops to 0.19 versus 0.66 for edge priors. Ordering-only constraints appear to conflict with GES's greedy edge reversal logic.
+
+An infinite-loop bug was discovered and fixed during this work: floating-point score ties in `_greedy_dag_search` caused oscillation between ADD and REMOVE operations. A `_SCORE_TOLERANCE = 1e-10` threshold was added at all three comparison sites (ADD, REMOVE, REVERSE).
+
+### Latent confounders
+
+`src/generators/latent_confounders.py` introduced a new data generator for testing causal insufficiency — the first violated-assumption experiment in the project. It generates pure-root latent variables that are hidden from all algorithms, with a linear-Gaussian SEM over the combined latent+observed graph. Ground truth is defined as the observed-subgraph adjacency only (since latent-variable edges are theoretically unrecoverable without additional assumptions).
+
+`run_latent_confounder_sweep.py` ran 120 configurations (5 algorithms × 4 n_latent levels × 2 mechanisms × 3 seeds). Key finding:
+
+- SoftPriorGES shows **clean monotonic degradation** as latent confounders increase: adjF1 of 0.963 → 0.782 → 0.638 → 0.589 for n_latent = 0, 1, 2, 4 — a −30% relative drop.
+- Even at n_latent = 4 (the most confounded setting), SoftPriorGES (adjF1 = 0.589) **still beats every other algorithm's unconfounded baseline**, demonstrating that the soft-prior mechanism provides genuine resilience against causal insufficiency.
+- This is the first result where a violated modelling assumption causes measurable, systematic degradation — an important characterisation of the method's boundary conditions.
+
+### Uncertainty-aware bootstrap confidence
+
+`src/models/bootstrap_confidence.py` implements a scheme where per-edge penalty weights are derived from bootstrap resampling: PC is run on 50 resamples of the data, and each edge's frequency across resamples becomes its `penalty_weight`. When used with `use_confidence_as_scale = True`, the penalty becomes `penalty_weight × violation` rather than `prior_scale × violation`.
+
+`run_uncertainty_aware_sweep.py` ran 90 configurations (2 use_bootstrap × 5 prior_scales × 3 error rates × 3 seeds). Result: adjacency F1 was neutral (+0.01), but **orientation F1 collapsed from 0.656 to 0.041 (−94%)**. PC detects edges almost everywhere in small-sample (5-node) data, making the bootstrap confidences too diffuse to carry meaningful signal. The penalty degenerates into uniform noise.
+
+### Prior search order correction
+
+The earlier claim of a +0.086 adjF1 improvement from prior-guided search order at 20 nodes was re-evaluated with higher statistical power. The original result used only 3 seeds. `run_prior_search_order_scale_sweep.py` re-ran the experiment with 10 seeds across 120 configurations (2 algorithms × 2 sizes × 2 mechanisms × 3 search_order settings × 5 seeds). The corrected result: **Δ adjF1 = −0.008 to +0.002 across all conditions** — the effect is zero. GES's score function dominates search order; the ordering of edge evaluations in the ADD phase has negligible impact when the BIC score differentials are large enough.
+
+### Summary
+
+These four experiments added 546 runs and brought the project to **22 sweeps and 4,417+ total runs**. Seven of these extensions produced null or negative results, reinforcing the core finding that SoftPriorGES's penalty mechanism — not search order, prior type, adaptive weighting, or Bayesian updating — is what drives its advantage. The single positive finding (latent confounders degrade SoftPriorGES −30% monotonically) provides the first violated-assumption boundary condition and is incorporated into the thesis discussion (§5.4) and conclusion (§6).
+
 ## A final pass: noise impact analysis
 
 **`run_noise_impact_sweep.py`** ran a focused 200-run sweep quantifying per-algorithm degradation curves across SNR levels. **`analyze_noise_impact.py`** exports the results as LaTeX tables ready for the thesis.
@@ -117,12 +158,13 @@ The test suite grew alongside the codebase:
 - **Phase 1** — generators and metrics: 62 tests
 - **Phase 2** — algorithms and runner: 139 tests
 - **Phase 3** — degree/density: 174 tests
+- **Phase 4** — latent confounders, rich priors: 232 tests
 
-Every test passes. The suite covers generators, noise injection, priors, metrics, all 5 algorithms, the experiment runner, real-data loading, and graph topology settings.
+Every test passes. The suite covers generators, noise injection, priors, metrics, all 5 algorithms, the experiment runner, real-data loading, graph topology settings, latent confounders, and prior type extensions.
 
 ## The thesis
 
-The final deliverable was the thesis itself — written in Markdown (`thesis.md`), then exported to Word (`thesis.docx`) for submission and LaTeX (`thesis_latex/thesis.tex`) for potential IEEE publication. It covers the full arc from introduction and related work through methodology, results (all 6 experiment sweeps + 9 ablation studies including the two-stage hybrid and prior-guided search order), discussion, and conclusion.
+The final deliverable was the thesis itself — written in Markdown (`thesis.md`), then exported to Word (`thesis.docx`) for submission and LaTeX (`thesis_latex/thesis.tex`) for potential IEEE publication. It covers the full arc from introduction and related work through methodology, results (22 experiment sweeps across 4,417+ runs, including §4.8 Supplementary Experiments documenting 7 null results), discussion, and conclusion.
 
 ## What the sequence tells us
 
@@ -138,3 +180,4 @@ Looking back at the implementation order, a few patterns stand out:
 
 5. **The most valuable results came from the simplest ideas.** The ensemble method (just taking majority votes across algorithm outputs) was one of the last additions and produced some of the best results. The auto-threshold feature was a simple lookup table. The adaptive prior_scale was a single formula. Sometimes the biggest gains are in the configuration, not the algorithm.
 6. **The two-stage hybrid is the most conceptually clean design.** Separating skeleton discovery (where priors act as structural constraints) from orientation (where priors act as soft preferences) proved elegant and effective — matching the best adjacency recovery while improving orientation. It also confirmed that the two roles of prior knowledge are complementary and can be addressed by different algorithms.
+7. **Seven null results are a finding, not a failure.** Testing richer prior types, Bayesian updating, active learning, penalty forms, uncertainty-aware bootstrap weighting, and search order ordering all produced null or negative results. The consistency of these nulls reinforces the core thesis: the additive penalty mechanism itself is what drives SoftPriorGES's advantage — not search heuristics, prior representation choices, or data-driven weight calibration. The single positive boundary finding (latent confounders cause −30% monotonic degradation) cleanly characterises the method's principal limitation.

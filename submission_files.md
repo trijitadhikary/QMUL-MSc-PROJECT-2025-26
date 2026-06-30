@@ -17,12 +17,15 @@
 | `src/models/pc.py` | PC constraint-based algorithm wrapper |
 | `src/models/soft_prior_ges.py` | **SoftPriorGES** — proposed algorithm |
 | `src/models/soft_prior_notears.py` | **SoftPriorNOTEARS** — proposed algorithm |
+| `src/models/two_stage_hybrid.py` | Two-stage hybrid (GES skeleton + NOTEARS orientation) |
+| `src/models/bootstrap_confidence.py` | Bootstrap confidence estimation for per-edge weights |
 | `src/models/pc_experiment.py` | PC with custom experiment config |
 | `src/models/result.py` | Result data class / serialisation |
 | `src/generators/linear_gaussian.py` | Linear Gaussian SEM generator |
 | `src/generators/nonlinear_gaussian.py` | Nonlinear (tanh/quad/cubic) SEM generator |
 | `src/generators/prior_knowledge.py` | Prior knowledge generation with error injection |
 | `src/generators/real_data.py` | Real dataset loader (Sachs) |
+| `src/generators/latent_confounders.py` | Latent confounder data generator (causal insufficiency) |
 | `src/experiments/runner.py` | Experiment runner: sweep logic, configuration |
 | `src/utils/metrics.py` | Evaluation metrics (SHD, precision, recall, F1) |
 | `src/utils/ensemble.py` | Ensemble combination of algorithms |
@@ -32,12 +35,25 @@
 
 | File | Comment |
 |------|---------|
-| `run_experiments.py` | Main sweep orchestrator (noise, scale, sample, threshold) |
-| `run_scaled_experiments.py` | Graph size scaling experiments |
+| `run_experiments.py` | Initial 5-node noise & prior quality sweeps |
+| `run_scaled_experiments.py` | Graph size scaling experiments (10/15/20 nodes) |
 | `run_penalty_shape_sweep.py` | Ablation: SoftPriorNOTEARS penalty shapes |
 | `run_multiplicative_sweep.py` | Ablation: multiplicative prior mode |
 | `run_directional_prior_sweep.py` | Ablation: directional priors (coverage sweep) |
 | `run_directional_prior_sweep2.py` | Ablation: directional priors (detailed) |
+| `run_two_stage_hybrid_sweep.py` | Two-stage hybrid evaluation |
+| `run_degree_sweep.py` | Degree cap symmetry/asymmetry sweep |
+| `run_density_sweep.py` | Topology (ER / scale-free / degree-bounded) comparison |
+| `run_sachs_sweep.py` | Real-data validation (Sachs protein signalling) |
+| `run_noise_impact_sweep.py` | Focused noise impact analysis (5 SNR × 5 algorithms) |
+| `run_rich_prior_sweep.py` | Richer prior types (ancestor / temporal_order) |
+| `run_latent_confounder_sweep.py` | Latent confounder experiment (causal insufficiency) |
+| `run_uncertainty_aware_sweep.py` | Bootstrap confidence-weighted penalties |
+| `run_prior_search_order_scale_sweep.py` | Search order correction (10-seed replication) |
+| `run_bayesian_update_sweep.py` | Bayesian prior updating (NOTEARS) |
+| `run_bayesian_update_ges_sweep.py` | Bayesian prior updating (GES) |
+| `run_active_learning_sweep.py` | Active learning sweep |
+| `run_confidence_form_sweep.py` | Confidence penalty functional forms |
 
 ## 4. Analysis & Figure Scripts
 
@@ -64,6 +80,22 @@
 | `data/threshold_orient_sweep_results.csv` | Ablation: orientation from weights |
 | `data/lambda1_scale_sweep_results.csv` | Ablation: scaled L1 regularisation |
 | `data/sachs_sweep_results.csv` | Real-data validation (Sachs dataset) |
+| `data/degree_sweep_results.csv` | Degree cap symmetry/asymmetry sweep |
+| `data/density_sweep_results.csv` | Topology / density comparison |
+| `data/topology_sweep_results.csv` | ER vs scale-free vs degree-bounded topologies |
+| `data/noise_impact_sweep_results.csv` | Focused noise impact analysis |
+| `data/two_stage_hybrid_sweep.csv` | Two-stage hybrid evaluation |
+| `data/rich_prior_sweep.csv` | Richer prior types (ancestor / temporal_order) |
+| `data/latent_confounder_sweep.csv` | Latent confounder experiment |
+| `data/uncertainty_aware_sweep.csv` | Bootstrap confidence-weighted penalties |
+| `data/prior_search_order_sweep.csv` | Original search order sweep |
+| `data/prior_search_order_scale_sweep.csv` | Search order correction (10-seed) |
+| `data/bayesian_update_sweep.csv` | Bayesian prior updating (NOTEARS) |
+| `data/bayesian_update_ges_sweep.csv` | Bayesian prior updating (GES) |
+| `data/active_learning_sweep.csv` | Active learning experiment |
+| `data/confidence_form_sweep.csv` | Confidence penalty functional forms |
+| `data/per_edge_scale_sweep.csv` | Per-edge penalty scaling |
+| `data/w_init_sweep.csv` | Prior-informed weight initialisation |
 
 ## 6. Real-World Dataset
 
@@ -77,7 +109,8 @@
 |------|---------|
 | `data/csv_deep_analysis.md` | Per-condition breakdowns for all sweeps |
 | `thesis_comparison.md` | 5-node vs 10-node cross-validation |
-| `experiment_results.md` | Full sweep summary (1,840 runs) |
+| `experiment_results.md` | Full sweep summary (2,500 unique runs across 12 sections) |
+| `project_status.md` | Current project status and next steps |
 
 ## 8. Figures (10 publication-quality PNGs)
 
@@ -109,6 +142,10 @@
 | `tests/test_real_data.py` | Real data loading |
 | `tests/test_pc_experiment.py` | PC experiment config |
 | `tests/test_main.py` | End-to-end pipeline |
+| `tests/test_degree_density.py` | Graph generation, degree caps, topology comparison |
+| `tests/test_latent_confounders.py` | Latent confounder data generation and experiment integration |
+| `tests/test_rich_priors.py` | Ancestor and temporal_order prior types |
+| `tests/test_active_learning.py` | Active learning query strategies |
 
 ## 10. Project Config
 
@@ -116,8 +153,10 @@
 |------|---------|
 | `requirements.txt` | Python dependencies (NumPy, SciPy, pandas, causallearn) |
 | `README.md` | Project overview & usage |
+| `AGENTS.md` | Agent instructions for development workflow |
 | `Project_Definition.md` | Initial project proposal |
 | `progress_report.md` | Mid-project progress report |
+| `project_status.md` | Current project status summary |
 
 ## Optional to Exclude
 

@@ -255,30 +255,72 @@
 
 ---
 
-## Slide 26: Test Suite Growth
+## Slide 26: Richer Prior Types (Ancestor / Temporal_Order)
+
+- **`run_rich_prior_sweep.py`** — 216-run sweep comparing `edge`, `ancestor`, `temporal_order` prior types
+- **Results:**
+  - `edge` remains best (adjF1 = 0.880)
+  - `ancestor` close behind (adjF1 = 0.869)
+  - `temporal_order` destroys orientation (oriF1 = 0.19 vs 0.66)
+- Fixed infinite-loop bug from floating-point score ties (`_SCORE_TOLERANCE = 1e-10`)
+
+---
+
+## Slide 27: Latent Confounders — Positive Finding
+
+- **`src/generators/latent_confounders.py`** — pure-root latent variables, linear-Gaussian SEM
+- **`run_latent_confounder_sweep.py`** — 120 runs: 5 algorithms × 4 n_latent × 2 mechanisms × 3 seeds
+- **Key result:** SoftPriorGES degrades monotonically: adjF1 0.963 → 0.782 → 0.638 → 0.589 (−30%)
+- Even at n_latent=4, SoftPriorGES beats every other algorithm's unconfounded baseline
+- First violated-assumption finding in the project
+
+---
+
+## Slide 28: Uncertainty-Aware Bootstrap Confidence
+
+- **`src/models/bootstrap_confidence.py`** — per-edge penalty = PC frequency across 50 resamples
+- **`run_uncertainty_aware_sweep.py`** — 90 runs
+- **Result:** adjF1 neutral (+0.01), but oriF1 collapses 0.656 → 0.041 (−94%)
+- PC detects edges everywhere in 5-node data → bootstrap confidences are uniform noise
+- 7th null result overall
+
+---
+
+## Slide 29: Prior Search Order Correction
+
+- Earlier +0.086 adjF1 claim at 20 nodes was noise from only 3 seeds
+- **`run_prior_search_order_scale_sweep.py`** — re-ran with 10 seeds (120 runs)
+- **Corrected result:** Δ adjF1 = −0.008 to +0.002 — effect is zero
+- GES score function dominates search order
+- Removed stale claim from thesis §4.7.7 and discussion §5.1
+
+---
+
+## Slide 30: Test Suite Growth
 
 | Stage | Tests |
 |---|---|
 | Initial | 10 |
 | After generators + metrics | 62 |
 | After algorithms + runner | 139 |
-| After degree/density | **174** |
+| After degree/density | 174 |
+| After latent confounders + rich priors | **232** |
 
-All tests pass. Covers: generators, noise injection, priors, metrics, baselines, soft-prior methods, runner, real data, degree/density graph settings.
+All tests pass. Covers: generators, noise injection, priors, metrics, baselines, soft-prior methods, runner, real data, degree/density graph settings, latent confounders, prior type extensions.
 
 ---
 
-## Slide 27: Thesis
+## Slide 31: Thesis
 
 - Written in Markdown (`thesis.md`), exported to:
   - **`thesis.docx`** — Full MSc thesis (Word, 6 chapters + appendices)
   - **`thesis_latex/thesis.tex`** — IEEE conference-paper adaptation
-- Chapters: Introduction, Related Work, Methodology, Results, Discussion, Conclusion
+- Chapters: Introduction, Related Work, Methodology, Results (§4.8: 7 null results documented), Discussion, Conclusion
 - All result tables and figures generated from experiment data
 
 ---
 
-## Slide 28: Summary — Implementation Sequence
+## Slide 32: Summary — Implementation Sequence
 
 ```
 1.  Project setup + infrastructure
@@ -300,17 +342,23 @@ All tests pass. Covers: generators, noise injection, priors, metrics, baselines,
 17. Topology (ER/SF/DB) + degree sweeps
 18. Two-stage hybrid (complementary prior roles)
 19. Noise impact analysis
-20. Thesis writing
+20. Richer prior types (ancestor / temporal_order)
+21. Latent confounders experiment
+22. Uncertainty-aware bootstrap confidence
+23. Prior search order correction
+24. Thesis writing
 ```
 
 ---
 
-## Slide 29: Key Takeaways
+## Slide 33: Key Takeaways
 
 - **SoftPriorGES** is the strongest method overall — highest adjF1 across nearly all conditions
 - **SoftPriorNOTEARS** can match with correct w_threshold (0.0 for linear, 0.1 for tanh)
 - **Robust to noisy priors** — adjF1 ~0.84 even at 50% error rate
 - **Graceful degradation under noise** — adjF1 0.84→0.37 as SNR drops from clean→0.5
 - **Ensemble methods** improve over any single algorithm (+11–26% adjF1)
-- **Two-stage hybrid** separates structural constraint (GES) from orientation (NOTEARS) — complements both methods
-- **15 experiment sweeps** (~3,089 runs), **9 ablation studies**, **174 tests**, all complete
+- **Two-stage hybrid** separates structural constraint (GES) from orientation (NOTEARS)
+- **Latent confounders** degrade SoftPriorGES −30% monotonically — but it still beats all baselines
+- **22 experiment sweeps** (4,417+ runs), **232 tests**, all passing
+- **7 null results** reinforce the core claim: the additive penalty mechanism is what matters

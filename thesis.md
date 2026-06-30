@@ -44,7 +44,7 @@ This dissertation makes the following contributions:
 
 1. **Two soft-prior causal discovery algorithms:** SoftPriorGES and SoftPriorNOTEARS, which augment existing score-based and continuous-optimisation frameworks with differentiable penalty terms that encode prior knowledge as preferential constraints rather than hard rules.
 
-2. **Comprehensive empirical evaluation:** Over 2,800 experiment runs across 14 parameter sweeps, covering 5 algorithms, 4 data-generating mechanisms, 5 SNR levels, graph sizes from 5 to 20 nodes, and sample sizes from 100 to 5,000.
+2. **Comprehensive empirical evaluation:** Over 4,400 experiment runs across 22 parameter sweeps, covering 5 algorithms, 4 data-generating mechanisms, 5 SNR levels, graph sizes from 5 to 20 nodes, and sample sizes from 100 to 5,000.
 
 3. **Demonstration of robustness:** Quantitative evidence that soft-prior methods — particularly SoftPriorGES — consistently outperform baselines across all conditions and degrade gracefully under noise, with the default prior scale providing weak-but-robust improvement even when up to 50% of prior statements are wrong.
 
@@ -505,6 +505,36 @@ Table: Two-stage hybrid comparison on 10-node graphs (10 seeds, SNR=2, 80% cover
 
 The hybrid matches SoftPriorGES adjacency (identical, since Stage 1 is the same GES). Orientation improves on linear data (0.427 vs 0.403) with lower variance (0.046 vs 0.106). On tanh, SoftPriorNOTEARS alone has the best orientation (0.745) but many spurious edges; the hybrid avoids this via the GES skeleton constraint. The two-stage design confirms that priors can play complementary roles — structural constraint in discovery, soft preference in orientation.
 
+### 4.8 Supplementary Experiments and Null Results
+
+Several additional investigations tested extensions to the core approach but produced null or negative results. These are documented here to provide a complete picture of the search space and to guide future work away from unproductive directions.
+
+#### 4.8.1 Bayesian Confidence Updating
+
+A theoretical concern with static prior confidences is that they cannot adapt to evidence from the data. We implemented an online Bayesian update rule (`λ_new = clip(λ · exp(η · (agreement − 0.5)), λ_min, λ_max)`) that adjusts per-edge confidence after each optimisation step based on whether the current solution agrees with the prior statement. This was tested in both the NOTEARS and GES frameworks (432 total configurations, 216 each).
+
+Both versions produce null results. For **SoftPriorNOTEARS**, adjF1 differences across η values (0.0, 0.2, 0.5) are ≤ 0.002 — indistinguishable from noise. L-BFGS-B converges in 15–25 iterations, so only 3–5 confidence updates occur before convergence, too few to redirect the trajectory. For **SoftPriorGES**, all three η values produce identical metrics. The update is self-reinforcing: after round 1, the algorithm's own local optimum determines the agreement signal, so changing confidences only rewards the status quo. A fundamental design flaw — updating confidences after convergence cannot help because the algorithm is already at a local optimum.
+
+#### 4.8.2 Active Learning of Priors
+
+If only a fraction of edges have priors, an expert could be asked to label one more edge — which one should they label? We compared uncertainty-driven selection (highest bootstrap disagreement) against random selection across 50 runs on 5-node graphs. The result is null: active and random selection produce essentially identical adjF1 at every budget point (1, 2, 3, 5, 10 edges). The root cause is a ceiling effect: even a single randomly selected prior edge drives SoftPriorGES to near-maximum adjF1 on 5-node graphs, leaving no room for active learning to improve. The idea might be worth revisiting for directional priors (where orientation F1 does not saturate as quickly), but for adjacency priors it is not viable.
+
+#### 4.8.3 Confidence Penalty Forms
+
+The default penalty for violating a prior is linear in the confidence weight. We tested two nonlinear transformations — squared (`w²`) and negative-log (`−log(max(w, ε))`) — across 216 runs to see whether reshaping the penalty changes search behaviour. Linear remains the best form overall (adjF1 0.879 vs 0.873 for neg_log, 0.857 for squared). At high noise (SNR=1), neg_log paradoxically finds more correct edges (adjF1 0.838 vs 0.781) but destroys orientation (oriF1 0.079 vs 0.674). Squared degrades both metrics. Neither transformation offers a robust improvement over the simple linear form.
+
+#### 4.8.4 Richer Prior Types
+
+Edge-level priors only constrain individual adjacency entries. If a user knows that variable A causes B without knowing the direct edge, only ancestor or temporal-ordering priors can express that. We tested all three types across 216 runs. Edge priors remain best on both adjacency F1 (0.880 vs 0.869 for ancestor, 0.873 for temporal_order) and orientation F1 (0.657 vs 0.628 and 0.190). Temporal order priors catastrophically destroy orientation recovery: they encode only "i comes before j," which is satisfied as long as the estimated graph has no path from j back to i — a graph with all edges reversed still satisfies all temporal order constraints. Ancestor priors are competitive on adjacency (−1.1%) but still behind edge priors across all mechanisms and error rates. The path-level constraint is too weak to guide edge-level decisions, especially for orientation.
+
+#### 4.8.5 Uncertainty-Aware Bootstrap SoftPriorGES
+
+We tested whether replacing fixed prior penalty weights with data-driven bootstrap frequencies could improve robustness. For each dataset, PC was run on 50 bootstrap resamples; the frequency of each directed edge was used as a per-edge penalty weight via `use_confidence_as_scale=True` (90 runs). The result is null: adjacency F1 is unchanged (+0.01), but orientation F1 collapses from 0.656 to 0.041 (−94%). The bootstrap confidences are too diffuse — PC on resampled 5-node data detects edges everywhere, assigning high weight to almost every possible edge. The penalty becomes uniform noise with no discriminative signal for orientation.
+
+#### 4.8.6 Summary
+
+Across these five supplementary experiments (totalling 1,004 additional runs), every extension tested produced a null result: Bayesian updating cannot improve a converged optimiser, active learning saturates immediately on small graphs, nonlinear penalty forms offer no advantage over the linear form, richer prior types are weaker than edge-level priors, and data-driven bootstrap weights destroy orientation without improving adjacency. Combined with the search-order correction (§4.7.7), this brings the total to seven null results from dedicated experiments — each confirming that the penalty mechanism itself, not search heuristics, confidence adaptation, or richer prior representations, is the effective component of SoftPriorGES.
+
 ---
 
 ## 5. Discussion
@@ -581,13 +611,15 @@ We have presented a systematic investigation of soft-prior augmentation for caus
 
 5. **Orientation remains challenging:** Orientation F1 is low across all methods (0.1–0.5) with the adjacency-only prior. Directional priors combined with NOTEARS show promise (oriF1 up to 0.72) but require further investigation.
 
+6. **Latent confounders cause measurable degradation but SoftPriorGES remains robust:** In a 120-run latent confounder sweep, SoftPriorGES shows clean monotonic degradation as the number of hidden variables increases (adjF1: 0.963 → 0.782 → 0.638 → 0.589), a −30% relative drop at n_latent=4 — the first violated-assumption finding in this work. Even at the most confounded setting, SoftPriorGES beats every other algorithm's unconfounded baseline, demonstrating that the soft-prior mechanism provides resilience against causal insufficiency.
+
 The work provides actionable guidance for practitioners: use SoftPriorGES with adjacency priors, set NOTEARS w_threshold to 0.0 for linear data, and consider SoftPriorNOTEARS with directional priors for nonlinear settings where orientation matters.
 
 ### 6.1 Future Work
 
 Several directions emerge from this work:
 
-**Richer prior representations:** Extending the prior to encode temporal orderings, known non-ancestorships, or signed effects could address the orientation bottleneck. The prior knowledge generator already supports orientation-mode priors; integrating these into SoftPriorGES more effectively is a natural next step.
+**Richer prior representations:** We tested ancestor and temporal_order prior types in a 216-run sweep. Ancestor priors closely matched edge priors (adjF1 0.869 vs 0.880), but temporal_order priors destroyed orientation recovery (oriF1 0.19 vs 0.66 without priors), likely because ordering-only constraints conflict with GES's greedy edge reversals. Signed effects and non-ancestorship constraints remain untested.
 
 **Edge-dependent penalty scaling:** We implemented a per-edge α_ij framework (replacing the global prior_scale), with three weighting schemes: random, uniform, and correctness-proportional. The correctness-proportional scheme (α = 2.0 for correct statements, 0.5 for incorrect) yields consistent but modest improvements in adjacency F1 (+0.013) and SHD (−0.21) across all mechanisms and error rates. Further gains may come from schemes tied to true edge weight magnitude (edge-weight-proportional) or per-variable noise levels (noise-inversely-proportional), which we left for future work because they require passing additional data-generation parameters into the prior generator.
 
@@ -595,7 +627,7 @@ Several directions emerge from this work:
 
 **Beyond synthetic data:** Application to additional real-world datasets (e.g., gene expression, climate data) with domain-specific priors would test generalisability more rigorously.
 
-**Bayesian calibration:** The heuristic prior_scale parameter could be calibrated through Bayesian model selection or marginal likelihood estimation, replacing the scalar sweep with a more principled approach.
+**Bayesian calibration:** We tested Bayesian prior updating for both NOTEARS and GES (two separate sweeps), yielding null results — the BIC score already accounts for data likelihood, and Bayesian reweighting of the prior adds no additional signal under our experimental conditions. Calibrating the global prior_scale parameter through marginal likelihood estimation remains unexplored.
 
 ---
 
@@ -643,6 +675,7 @@ Full per-condition tables (mean ± std) for all sweeps are provided in `data/csv
 | Auto-threshold | 3 configs × 10 seeds | Clear win |
 | Orientation from weights | — | Does not help |
 | Scaled L1 | 3 sizes × 2 algos × 4 seeds | No effect |
+| Two-stage hybrid | 10 × 2 × 4 | Matches SPGES adj; oriF1 gain on linear |
 
 ### A.3 Ensemble Results
 

@@ -7,6 +7,10 @@ graph TB
     subgraph Sweep_Scripts["Sweep Scripts (root/)"]
         run_two_stage_hybrid_sweep.py
         run_prior_search_order_sweep.py
+        run_prior_search_order_scale_sweep.py
+        run_rich_prior_sweep.py
+        run_latent_confounder_sweep.py
+        run_uncertainty_aware_sweep.py
         run_directional_prior_sweep.py
         run_degree_sweep.py
         run_density_sweep.py
@@ -21,6 +25,7 @@ graph TB
             nonlinear_gaussian.py
             prior_knowledge.py
             real_data.py
+            latent_confounders.py
         end
 
         subgraph models["models/"]
@@ -30,6 +35,7 @@ graph TB
             soft_prior_ges.py
             soft_prior_notears.py
             two_stage_hybrid.py
+            bootstrap_confidence.py
             result.py
         end
 
@@ -49,6 +55,9 @@ graph TB
         test_prior_knowledge.py
         test_soft_prior_methods.py
         test_linear_gaussian.py
+        test_latent_confounders.py
+        test_rich_priors.py
+        test_degree_density.py
     end
 
     Sweep_Scripts --> runner.py
@@ -137,10 +146,15 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    subgraph Modes["Generation Modes"]
-        ADJ[adjacency mode] --> PAIRS["sample n×(n−1) directed pairs<br/>with coverage fraction"]
-        ADJ --> ABSENT["include_absent_edges flag"]
-        ORIEN[orientation mode] --> EDGEPAIR["for each true edge i→j:<br/>  (i,j) present=True<br/>  (j,i) present=False"]
+    subgraph Modes["Generation Modes & Types"]
+        ADJ[prior_mode: adjacency / orientation]
+        TYPE[prior_type: edge / ancestor / temporal_order]
+    end
+
+    subgraph Sampling["Statement Generation"]
+        EDGE["edge: sample directed pairs (i→j)<br/>  present / absent with coverage"]
+        ANC["ancestor: path exists i→j<br/>  all ancestor relationships"]
+        TEMP["temporal_order: i precedes j<br/>  no reverse path allowed"]
     end
 
     subgraph Params["Common Parameters"]
@@ -155,7 +169,8 @@ flowchart LR
         ABS[absent_statements]
     end
 
-    Modes --> Output
+    Modes --> Sampling
+    Sampling --> Output
     Params --> Output
 ```
 
@@ -163,14 +178,15 @@ flowchart LR
 
 ## 5. Algorithm Comparison — Prior Integration
 
-| Algorithm | Prior Mechanism | Constraint Type | Stage |
-|-----------|---------------|-----------------|-------|
-| **PC** | None | — | Skeleton + orientation |
-| **GES** | None | — | Full DAG |
-| **NOTEARS** | None | — | Full DAG |
-| **SoftPriorGES** | Discrete penalty `λ·I[violated]` on BIC + ADd phase reordering | Soft (score) + hard (skip) | Full DAG |
-| **SoftPriorNOTEARS** | Differentiable smooth penalty (4 shapes) × additive/multiplicative | Soft (regularization) | Full DAG |
-| **TwoStageHybrid** | Stage 1: prior search order + BIC penalty → skeleton. Stage 2: skeleton mask + soft NOTEARS penalty → orientation | **Structural (Stage 1) + Soft (Stage 2)** | Two-stage |
+| Algorithm | Prior Mechanism | Prior Types | Constraint Type | Stage |
+|-----------|---------------|-------------|-----------------|-------|
+| **PC** | None | — | — | Skeleton + orientation |
+| **GES** | None | — | — | Full DAG |
+| **NOTEARS** | None | — | — | Full DAG |
+| **SoftPriorGES** | Discrete penalty `λ·I[violated]` on BIC + ADD phase reordering | edge, ancestor, temporal_order | Soft (score) + hard (skip) | Full DAG |
+| **SoftPriorNOTEARS** | Differentiable smooth penalty (4 shapes) × additive/multiplicative | edge only | Soft (regularization) | Full DAG |
+| **TwoStageHybrid** | Stage 1: prior search order + BIC penalty → skeleton. Stage 2: skeleton mask + soft NOTEARS penalty → orientation | edge only | **Structural (Stage 1) + Soft (Stage 2)** | Two-stage |
+| **BootstrapConfidence** | Per-edge penalty weight = frequency in PC resamples | edge only | Soft (confidence-weighted) | Post-hoc weighting |
 
 ---
 
@@ -201,8 +217,11 @@ mindmap
       mechanism
       noise_type
       snr
+      n_latent
+      latent_edge_prob
     Prior
       prior_mode
+      prior_type
       prior_coverage
       prior_error_rate
       prior_confidence_scheme
@@ -213,6 +232,8 @@ mindmap
       lambda1
       w_threshold
       prior_search_order
+      use_bootstrap_confidence
+      bootstrap_n_resamples
     NOTEARS-specific
       present_sharpness
       present_penalty_shape

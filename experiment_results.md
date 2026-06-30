@@ -1,6 +1,6 @@
 # Experiment Results — Full Sweep Summary
 
-All sweeps run on 2026-06-02. Total: **2,170 runs**, 0 failed, ~35 min (+120 search order scale, +120 latent, +90 uncertainty).
+All sweeps run on 2026-06-02. Total: **2,500 runs**, 0 failed, ~35 min (+120 search order scale, +120 latent, +90 uncertainty).
 
 ---
 
