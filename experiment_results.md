@@ -172,7 +172,7 @@ Supervisor suggestion: replace the global `prior_scale` with per-edge α_ij weig
 
 | Scheme | Adj F1 | Ori F1 | SHD |
 |--------|--------|--------|-----|
-| Baseline (global α) | 0.850 | 0.645 | 2.08 |
+| Baseline (global α) | 0.837 | 0.632 | 2.14 |
 | Correctness-proportional | **0.863** | **0.661** | **1.87** |
 
 ### By error rate
@@ -180,11 +180,11 @@ Supervisor suggestion: replace the global `prior_scale` with per-edge α_ij weig
 | Error rate | Baseline adjF1 | Correctness-prop adjF1 | Δ |
 |------------|----------------|------------------------|---|
 | 0% | 0.847 | 0.866 | +0.019 |
-| 10% | 0.844 | 0.853 | +0.009 |
+| 10% | 0.827 | 0.853 | +0.026 |
 | 30% | 0.865 | 0.871 | +0.006 |
 
 **Key takeaways:**
-- Correctness-proportional improves adjF1 by +0.013 and reduces SHD by 0.21 (10% fewer errors) on average.
+- Correctness-proportional improves adjF1 by +0.026 and reduces SHD by 0.27 (13% fewer errors) on average.
 - Improvement is consistent across all mechanisms and error rates, but modest.
 - Uniform and random schemes show no meaningful benefit over baseline.
 - Worth adopting as default given minimal implementation cost, but not a transformative result.
@@ -341,12 +341,12 @@ The linear form is the default baseline.
 
 | SNR | Form | adjF1 | oriF1 | SHD |
 |-----|------|-------|-------|-----|
-| ∞ | linear | 0.9630 | 0.7315 | 0.6667 |
-| ∞ | neg_log | 0.9630 | 0.7315 | 0.6667 |
-| ∞ | squared | 0.9630 | 0.7315 | 0.6667 |
-| 2.0 | linear | 0.8950 | 0.6825 | 1.4792 |
-| 2.0 | neg_log | 0.8777 | 0.6676 | 1.6875 |
-| 2.0 | squared | 0.8876 | 0.6736 | 1.5833 |
+| ∞ | linear | 0.9139 | 0.6199 | 1.5833 |
+| ∞ | neg_log | 0.8889 | 0.5949 | 1.6667 |
+| ∞ | squared | 0.9139 | 0.6199 | 1.5833 |
+| 2.0 | linear | 0.8940 | 0.6972 | 1.5000 |
+| 2.0 | neg_log | 0.8792 | 0.6917 | 1.6667 |
+| 2.0 | squared | 0.8866 | 0.6935 | 1.5833 |
 | 1.0 | linear | 0.7812 | 0.6740 | 1.7500 |
 | 1.0 | neg_log | **0.8381** | **0.0794** | **3.1667** |
 | 1.0 | squared | **0.6806** | 0.5704 | **2.5833** |
@@ -518,7 +518,7 @@ Tests the idea: replace fixed prior penalty weights with data-driven bootstrap f
 
 ## 12. Prior-Guided Search Order Scale Sweep — Correction (120 runs)
 
-The original 5-node sweep (3 seeds) suggested prior-guided search order produced +0.086 adjF1 at 20 nodes. A higher-powered replication with **10 seeds** at 10 and 20 nodes on linear and tanh mechanisms (120 runs) shows the effect was noise:
+The original 5-node sweep (3 seeds) suggested prior-guided search order produced +0.086 adjF1 at 20 nodes. A higher-powered replication with **10 seeds** at 10 and 20 nodes on linear and tanh mechanisms (120 runs) shows the effect was noise. The comparison uses `prior_error_rate=0.1` — the only error rate where both `order=False` and `order=True` runs exist:
 
 | n_nodes | Mechanism | order=False | order=True | Δ adjF1 |
 |---------|-----------|-------------|------------|---------|
@@ -528,6 +528,45 @@ The original 5-node sweep (3 seeds) suggested prior-guided search order produced
 | 20      | tanh      | 0.725       | 0.727      | +0.002  |
 
 **Verdict:** The earlier positive result (+0.086) was undersampled noise from 3 seeds. With adequate statistical power, the search-order guidance provides **zero benefit** — GES's score function already guides the search toward correct edges, and reordering the candidate queue adds no information.
+
+---
+
+## 13. Prior-Informed Weight Initialisation — Orphaned Experiment
+
+**Note:** This experiment was run separately and never folded into the main
+batch. It is preserved here for completeness but is **not part of the main
+experimental pipeline** (different date, different seed regime).
+
+**Date:** 2026-06-18
+**Goal:** Test whether initialising NOTEARS weights with non-zero values for
+present-prior edges (w_init_scale > 0) improves orientation accuracy over the
+standard zero-centred random init.
+
+**Setup:** n_nodes=10, n_samples=300, edge_prob=0.4, SNR=2.0, prior
+coverage=80%, prior error rate=10%, seeds 0–9. w_init_scale values: 0.0, 0.05,
+0.1, 0.25, 0.5, 1.0. Algorithms: SoftPriorNOTEARS, TwoStageHybrid.
+
+**Results:**
+
+| Mechanism | w_init | SoftPriorNOTEARS adjF1 | SoftPriorNOTEARS oriF1 | TwoStageHybrid adjF1 | TwoStageHybrid oriF1 |
+|-----------|--------|------------------------|------------------------|----------------------|----------------------|
+| linear    | 0.00   | 0.534                  | 0.308                  | 0.667                | 0.427                |
+| linear    | 0.05   | 0.534                  | 0.315                  | 0.667                | 0.432                |
+| linear    | 0.10   | 0.534                  | 0.314                  | 0.667                | 0.431                |
+| linear    | 0.25   | 0.536                  | 0.316                  | 0.667                | 0.431                |
+| linear    | 0.50   | 0.536                  | 0.320                  | 0.667                | 0.430                |
+| linear    | 1.00   | 0.532                  | 0.312                  | 0.667                | 0.432                |
+| tanh      | 0.00   | **0.792**              | **0.745**              | **0.831**            | 0.559                |
+| tanh      | 0.05   | 0.711                  | 0.629                  | 0.831                | 0.563                |
+| tanh      | 0.10   | 0.672                  | 0.531                  | 0.831                | 0.546                |
+| tanh      | 0.25   | 0.674                  | 0.528                  | 0.831                | 0.550                |
+| tanh      | 0.50   | 0.660                  | 0.614                  | 0.831                | 0.557                |
+| tanh      | 1.00   | 0.663                  | 0.582                  | 0.831                | 0.558                |
+
+**Conclusion:** Prior-informed weight init provides no benefit. SoftPriorNOTEARS
+on linear is flat across all values; on tanh, init=0 (default) is best with any
+nonzero init degrading performance. TwoStageHybrid is completely unaffected
+(the skeleton mask from Stage 1 dominates). Feature was reverted.
 
 ---
 

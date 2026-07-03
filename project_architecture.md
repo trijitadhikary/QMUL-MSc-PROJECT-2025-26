@@ -36,6 +36,7 @@ graph TB
             soft_prior_notears.py
             two_stage_hybrid.py
             bootstrap_confidence.py
+            active_learning.py
             result.py
         end
 
@@ -215,7 +216,6 @@ mindmap
       edge_prob
       graph_type
       mechanism
-      noise_type
       snr
       n_latent
       latent_edge_prob

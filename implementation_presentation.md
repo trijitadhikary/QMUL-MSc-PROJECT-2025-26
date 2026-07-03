@@ -194,7 +194,7 @@
 
 - **`src/generators/real_data.py`** — loads Sachs dataset (11 nodes, 853 samples, 17 consensus edges)
 - **Key results:**
-  - SoftPriorGES: adjF1 = 0.480 (best adjacency recovery)
+  - SoftPriorGES: adjF1 = 0.462 (best adjacency recovery)
   - NOTEARS w_thr=0.0: oriF1 = 0.268 (best orientation)
   - Performance lower than synthetic — reflects real-world non-linearities
 - Pipeline now handles real data with same interface as synthetic
@@ -208,7 +208,7 @@
   - Strategies: `majority`, `intersection`, `union`
 - **Best result:** SoftPriorGES + NOTEARS top-10 ensemble
   - Synthetic 10-node: adjF1 0.656
-  - Sachs: adjF1 0.606 (+26% over SoftPriorGES alone)
+  - Sachs: adjF1 0.588 (+27% over SoftPriorGES alone)
 - Bootstrap SPG (thr=0.4) + NOTEARS top-10: oriF1 2.3× better
 
 ---

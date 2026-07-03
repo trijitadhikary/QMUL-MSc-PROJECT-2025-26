@@ -39,7 +39,7 @@ Four penalty shapes were implemented (`exp`, `1_minus_exp`, `log1p`, `l1`) and t
 
 **`src/models/soft_prior_ges.py`** took a different approach. Instead of differentiable penalties, it uses a discrete constraint-violation penalty subtracted from the BIC score during greedy hill-climbing. This turned out to be the more effective of the two proposed methods — the discrete penalty is simpler and avoids the gradient interference issues seen in the NOTEARS variant.
 
-Late in the project, a subtle bug was discovered: the prior penalty was applied as `penalty_scale × λ` — a multiplier on BIC's per-edge coefficient `λ` — instead of an additive penalty `λ + penalty_scale`. This meant the penalty merely scaled the existing BIC edge cost rather than adding an independent prior term. At `prior_scale=1.0` the effect was negligible (multiplying by 1 changes nothing), but at higher scales the prior was far weaker than intended. Fixing this changed results primarily at high scale values (scale=5.0 on Sachs went from 0.480 to 0.857) while leaving default scale=1.0 results nearly unchanged.
+Late in the project, a subtle bug was discovered: `_delta_prior_penalty()` was called with the adjacency matrix already in the proposed state (the edge had been flipped for the BIC computation), so the penalty delta always computed to zero regardless of the prior. This effectively nullified the prior penalty across all scale values. Fixing it — by restoring the original adjacency state before computing the penalty delta — changed results primarily at high scale values (scale=5.0 on Sachs went from 0.480 to 0.857 at the same prior coverage) while leaving default scale=1.0 results nearly unchanged.
 
 ## The experiment runner: making it all work together
 

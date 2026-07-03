@@ -108,7 +108,7 @@ This section describes the complete experimental pipeline: data generation, prio
 
 #### 3.2.1 Random DAG Generation
 
-Ground-truth DAGs are generated using a random topological ordering. For `n` nodes, we first sample a random permutation to define variable order, then for each ordered pair (i, j) with i < j, we create an edge with probability `edge_prob` (set to 0.4 for all experiments). Edge weights are drawn uniformly from [−1.0, −0.25] ∪ [0.25, 1.0] to avoid near-zero weights that would be indistinguishable from absent edges.
+Ground-truth DAGs are generated using a random topological ordering. For `n` nodes, we first sample a random permutation to define variable order, then for each ordered pair (i, j) with i < j, we create an edge with probability `edge_prob` (set to 0.4 for all main experiments; see the topology and density sweeps in §A.2 for results at varied edge probabilities). Edge weights are drawn uniformly from [−1.0, −0.25] ∪ [0.25, 1.0] to avoid near-zero weights that would be indistinguishable from absent edges.
 
 #### 3.2.2 Structural Equation Models
 
@@ -579,7 +579,7 @@ The exception is SoftPriorNOTEARS with directional priors on tanh, which achieve
 
 **Graph size:** All algorithms degrade at 20 nodes. SoftPriorGES drops from 0.74 (10 nodes) to 0.58 (20 nodes). The combinatorial search space grows faster than the prior can compensate.
 
-**Degree distribution:** All experiments use a fixed edge probability (edge_prob = 0.4 for all experiments) which determines the average in-degree and out-degree of generated DAGs. The dedicated degree-bound sweep (Section 4.7.6) confirmed that SoftPriorGES is robust across symmetric degree-bounded, Erdős–Rényi, and scale-free topologies. Asymmetric caps (e.g., low in-degree / high out-degree) were found to substantially affect GES and PC performance, though SoftPriorGES remained robust across these as well. More extreme sparsity regimes and more complex asymmetric patterns (e.g., per-node rather than global caps) remain unexplored.
+**Degree distribution:** All main experiments use edge probability (edge_prob = 0.4) as the default (see the density and topology sweeps in §A.2 for results at varied edge probabilities). This determines the average in-degree and out-degree of generated DAGs. The dedicated degree-bound sweep (Section 4.7.6) confirmed that SoftPriorGES is robust across symmetric degree-bounded, Erdős–Rényi, and scale-free topologies. Asymmetric caps (e.g., low in-degree / high out-degree) were found to substantially affect GES and PC performance, though SoftPriorGES remained robust across these as well. More extreme sparsity regimes and more complex asymmetric patterns (e.g., per-node rather than global caps) remain unexplored.
 
 **High noise collapse:** At SNR ≤ 0.5, even SoftPriorGES's adjacency F1 drops below 0.44 on linear and 0.31 on tanh. While this is better than baselines (GES at 0.16–0.29, NOTEARS at 0.0), it is far from reliable structure recovery.
 
