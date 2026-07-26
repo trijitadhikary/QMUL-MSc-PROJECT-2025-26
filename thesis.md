@@ -195,7 +195,7 @@ SoftPriorGES is the clear winner across all 12 conditions (4 mechanisms × 3 SNR
 
 Table: Prior quality sweep: adjacency F1 by prior_scale and error rate on 5-node linear DAGs at SNR=2 with 80% prior coverage. GES = 0.381, PC = 0.348 (unaffected by the prior).
 
-At the default scale, adjF1 stays in a narrow 0.835–0.870 band regardless of error rate — the weak penalty lets correct priors help while letting the data override incorrect ones, making it a safe default when prior reliability is unknown. At scale=10, correct priors achieve near-perfect recovery, but 50% error costs 37% (0.967 → 0.612). At scale=50, 50% error produces 0.478 — worse than ignoring the prior entirely — because the strong penalty entrenches incorrect statements the data cannot overcome. This directly answers RQ2: the mechanism is a calibrated trade-off, not simple invariance, that practitioners can tune via `prior_scale` based on their confidence in the available domain knowledge.
+At the default scale, adjF1 stays in a narrow 0.835–0.870 band regardless of error rate — the weak penalty lets correct priors help while letting the data override incorrect ones, making it a safe default when prior reliability is unknown. At scale=10, correct priors achieve near-perfect recovery, but 50% error costs 37% (0.967 → 0.612). At scale=50, 50% error produces 0.478: still above the prior-free GES baseline of 0.381, so the prior remains marginally useful, but almost all of its benefit is forfeited relative to the 0.967 the same penalty strength achieves with correct priors — because a strong penalty entrenches incorrect statements the data can no longer overcome. This directly answers RQ2: the mechanism is a calibrated trade-off, not simple invariance, that practitioners can tune via `prior_scale` based on their confidence in the available domain knowledge.
 
 ### 4.3 RQ3: Soft Prior vs. No Prior (Under What Conditions Does the Improvement Manifest?)
 
@@ -275,7 +275,7 @@ SoftPriorGES achieves competitive adjacency F1 (0.462, vs. 0.472 for NOTEARS-bas
 
 ### 4.7 Ablation Studies and Robustness Checks
 
-Fourteen further ablation and robustness studies were conducted (full tables and discussion in Appendix A); we summarise the key results here. Of four penalty shapes tested for SoftPriorNOTEARS, only the exponential decay produces non-empty graphs, since it alone provides strong gradient near zero while not penalising already-established weights (Appendix A.2). Adaptive prior scaling by SNR is a no-regret default (Appendix A.2). A dedicated degree-bound sweep (900 runs across symmetric and asymmetric caps, Erdős–Rényi, and scale-free baselines) confirms SoftPriorGES is effectively invariant to degree caps, whereas GES and PC are sensitive to asymmetric caps (Appendix A.3). Reordering the GES search queue to favour prior-supported edges (`prior_search_order`) gives **no measurable benefit** over the penalty mechanism alone (Appendix A.4), and a two-stage hybrid (GES skeleton, NOTEARS orientation) matches SoftPriorGES's adjacency while modestly improving orientation stability (Appendix A.4). Five further extensions — Bayesian confidence updating, active learning of priors, nonlinear penalty forms, richer prior types (ancestor/temporal-order), and uncertainty-aware bootstrap weighting — all produced null results (Appendix A.5), together confirming that the discrete violation penalty itself, not search heuristics or confidence adaptation, is the effective component of SoftPriorGES.
+Fifteen further ablation and robustness studies were conducted (full tables and discussion in Appendix A); we summarise the key results here. Of four penalty shapes tested for SoftPriorNOTEARS, only the exponential decay produces non-empty graphs, since it alone provides strong gradient near zero while not penalising already-established weights (Appendix A.2). Adaptive prior scaling by SNR is a no-regret default (Appendix A.2). A dedicated degree-bound sweep (900 runs across symmetric and asymmetric caps, Erdős–Rényi, and scale-free baselines) confirms SoftPriorGES is effectively invariant to degree caps, whereas GES and PC are sensitive to asymmetric caps (Appendix A.3). Reordering the GES search queue to favour prior-supported edges (`prior_search_order`) gives **no measurable benefit** over the penalty mechanism alone (Appendix A.4), and a two-stage hybrid (GES skeleton, NOTEARS orientation) matches SoftPriorGES's adjacency while modestly improving orientation stability (Appendix A.4). Five further extensions — Bayesian confidence updating, active learning of priors, nonlinear penalty forms, richer prior types (ancestor/temporal-order), and uncertainty-aware bootstrap weighting — all produced null results (Appendix A.5), together confirming that the discrete violation penalty itself, not search heuristics or confidence adaptation, is the effective component of SoftPriorGES.
 
 ---
 
@@ -299,7 +299,7 @@ Beyond confirming that soft priors improve accuracy, several non-obvious finding
 
 **Adjacency-only prior and single real-world dataset:** the prior encodes only edge presence/absence, so richer knowledge (pathways, temporal order, effect sign) could help orientation further; validation is limited to Sachs, so generalisability to other domains is unverified.
 
-**Latent confounders:** a dedicated experiment introduces hidden root confounders; SoftPriorGES degrades monotonically as latents increase (−30% adjF1 at 4 latents) but still outperforms every other algorithm's unconfounded baseline, though real-world confounding may take more complex forms than the pure-root model tested.
+**Latent confounders:** a dedicated experiment introduces hidden root confounders; SoftPriorGES degrades monotonically as latents increase (−39% adjF1 at 4 latents, 0.963 → 0.589) but still outperforms every other algorithm's unconfounded baseline, though real-world confounding may take more complex forms than the pure-root model tested.
 
 ### 5.3 Comparison with Prior Work
 
@@ -456,7 +456,7 @@ Five further investigations (1,004 runs total) tested extensions to the core app
 
 **Uncertainty-aware bootstrap weighting** (replacing fixed penalty weights with PC bootstrap frequencies, 90 runs) leaves adjF1 unchanged but collapses orientation F1 by 94%, because bootstrap confidences on small graphs are too diffuse to discriminate.
 
-Together with the search-order null result (Appendix A.4), this gives seven null results overall, each confirming that the penalty mechanism itself — not search heuristics, confidence adaptation, or richer prior representations — is the effective component of SoftPriorGES.
+Together with the search-order null result (Appendix A.4), this gives eight null results overall, each confirming that the penalty mechanism itself — not search heuristics, confidence adaptation, or richer prior representations — is the effective component of SoftPriorGES.
 
 ### A.6 Implementation Note
 

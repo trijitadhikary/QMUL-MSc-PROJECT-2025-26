@@ -4,8 +4,10 @@
 
 | File | Comment |
 |------|---------|
-| `thesis.docx` | Word document (two-column, embedded figures, ready for submission) |
-| `thesis.md` | Markdown source (portable backup, version-control friendly) |
+| `thesis_latex/thesis.pdf` | Final report (IEEEtran two-column, 10 pages, embedded figures) — ready for submission |
+| `thesis_latex/thesis.tex` | LaTeX source |
+| `thesis_latex/IEEEtran.cls` | IEEE class file needed to rebuild |
+| `thesis_latex/figures/` | Figure PNGs referenced by the LaTeX source |
 
 ## 2. Source Code — Core Library (`src/`)
 
@@ -83,7 +85,7 @@
 | `data/degree_sweep_results.csv` | Degree cap symmetry/asymmetry sweep |
 | `data/density_sweep_results.csv` | Topology / density comparison |
 | `data/topology_sweep_results.csv` | ER vs scale-free vs degree-bounded topologies |
-| `data/noise_impact_sweep_results.csv` | Focused noise impact analysis |
+| `data/noise_impact_results.csv` | Focused noise impact analysis |
 | `data/two_stage_hybrid_sweep.csv` | Two-stage hybrid evaluation |
 | `data/rich_prior_sweep.csv` | Richer prior types (ancestor / temporal_order) |
 | `data/latent_confounder_sweep.csv` | Latent confounder experiment |
@@ -108,9 +110,7 @@
 | File | Comment |
 |------|---------|
 | `data/csv_deep_analysis.md` | Per-condition breakdowns for all sweeps |
-| `thesis_comparison.md` | 5-node vs 10-node cross-validation |
 | `experiment_results.md` | Full sweep summary (2,500 unique runs across 12 sections) |
-| `project_status.md` | Current project status and next steps |
 
 ## 8. Figures (10 publication-quality PNGs)
 
@@ -153,10 +153,7 @@
 |------|---------|
 | `requirements.txt` | Python dependencies (NumPy, SciPy, pandas, causallearn) |
 | `README.md` | Project overview & usage |
-| `AGENTS.md` | Agent instructions for development workflow |
-| `Project_Definition.md` | Initial project proposal |
-| `progress_report.md` | Mid-project progress report |
-| `project_status.md` | Current project status summary |
+| `Project_Definition.md` | Initial project proposal (include only if submission rules require it) |
 
 ## Optional to Exclude
 
@@ -165,3 +162,9 @@
 | `Project_Definition_MSc_Rev3.docx` | Early planning doc, redundant with `.md` version |
 | `data/generated/` | Individual run files — aggregated CSVs above already contain all results |
 | `.gitignore` | Git configuration only |
+| `submission_files.md` | This checklist — personal reference only |
+| `thesis_latex/Draft_dissertation.pdf` | Superseded draft (Jul 3); `thesis.pdf` is the final version |
+| `thesis_latex/latex_check/`, `thesis.aux` (root), `*.fls`, `*.fdb_latexmk` | LaTeX build artefacts |
+| `.venv/`, `.pytest_cache/`, `__pycache__/`, `node_modules/`, `package*.json` | Environment / tooling only |
+| `thesis.md`, `progress_report.md`, `Reply.md`, `two_stage_hybrid_thoughts.md` | Drafts / process notes — excluded by decision |
+| `followup_progress_email.md`, `implementation_narrative.md`, `implementation_presentation.md`, `noise_experiments_reference.md`, `per_edge_scale.md`, `presentation_questions.md`, `project_architecture.md`, `data/directional_prior_results*.md`, `reports/`, `experiment_results/w_init_sweep.md` | Working notes, not deliverables |

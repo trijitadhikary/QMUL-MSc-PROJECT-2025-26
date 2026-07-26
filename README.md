@@ -23,7 +23,7 @@ via GES search order, then soft orientation via NOTEARS) is also implemented.
 **Advanced features:** Latent confounder simulation, rich prior types (edge /
 ancestor / temporal order), Bayesian confidence updating, active learning of
 prior statements, bootstrap-based uncertainty estimation, and 22 parameter
-sweeps totalling 4,400+ experiment runs across 5 algorithms, 4 data mechanisms,
+sweeps totalling 4,417+ experiment runs across 5 algorithms, 4 data mechanisms,
 graph sizes up to 20 nodes, and sample sizes from 100–5,000.
 
 ---
@@ -80,9 +80,12 @@ src/
     ensemble.py                  # Ensemble consensus (majority / intersection / union)
   experiments/
     runner.py                    # Experiment runner + parameter sweep builders
-data/                            # Generated sweep results (40+ CSV files)
+data/                            # Generated sweep results (35 CSV files)
+  real_datasets/sachs.csv        # Sachs protein-signalling data (11 vars, 853 obs)
+  csv_deep_analysis.md           # Per-condition breakdowns for all sweeps
 tests/                           # pytest test suite (232 tests, all passing)
-figures/                         # Generated publication figures
+figures/                         # Generated publication figures (10 PNGs)
+thesis_latex/                    # Final report: thesis.tex, thesis.pdf, figures/
 ```
 
 ---
@@ -125,7 +128,7 @@ figures/                         # Generated publication figures
 |---|---|
 | `experiments/runner.py` | `ExperimentConfig` + `RunResult` dataclasses; `run_single()` for end-to-end single runs with error capture; `run_sweep()` returning a `pd.DataFrame`; sweep builders for noise, prior quality, threshold, density, and more |
 
-The `ExperimentConfig` exposes many tunable parameters (40+ fields):
+The `ExperimentConfig` exposes many tunable parameters (43 fields):
 
 | Field | Default | Description |
 |---|---|---|
@@ -213,8 +216,11 @@ pip install -r requirements.txt
 - `pytest` — test runner
 
 > **Note:** causal-learn's `LocalScoreFunction.py` contains a NumPy 2.x
-> incompatibility (`float()` on a non-scalar matrix result). The fix has been
-> applied to the local venv copy (`.venv/Lib/site-packages/causallearn/score/LocalScoreFunction.py`).
+> incompatibility — `local_score_BIC_from_cov` calls `float()` on a 1×1 matrix
+> result, which newer NumPy refuses to convert. **No manual fix is required:**
+> `src/models/ges.py` applies a monkey-patch at import time that replaces the
+> function reference resolved by `ges()`. The installed package is left
+> untouched, so the repository runs as-is on a clean `pip install -r requirements.txt`.
 
 ---
 

@@ -47,7 +47,7 @@ causal discovery, noisy data, prior knowledge, soft constraints, NOTEARS, GES
 \subsection{Background and Motivation}
 
 
-Causal discovery --- inferring causal relationships from observational data --- is fundamental across scientific disciplines, from gene regulatory networks in biology to policy modelling in economics. The dominant framework represents causal structures as directed acyclic graphs (DAGs), where nodes are variables and directed edges encode direct causal relationships. Over the past three decades a rich landscape of algorithms has emerged: constraint-based methods such as PC (~\cite{spirtes2000}) use conditional independence tests to prune and orient edges; score-based methods such as GES (~\cite{chickering2002}) search the space of DAGs to optimise a global scoring criterion (typically BIC); and continuous optimisation approaches such as NOTEARS (~\cite{zheng2018}) reformulate the combinatorial search as a differentiable program by enforcing acyclicity through a smooth constraint.
+Causal discovery --- inferring causal relationships from observational data --- is fundamental across scientific disciplines, from gene regulatory networks in biology to policy modelling in economics. The dominant framework represents causal structures as directed acyclic graphs (DAGs), where nodes are variables and directed edges encode direct causal relationships. Over the past three decades a rich landscape of algorithms has emerged: constraint-based methods such as PC \cite{spirtes2000} use conditional independence tests to prune and orient edges; score-based methods such as GES \cite{chickering2002} search the space of DAGs to optimise a global scoring criterion (typically BIC); and continuous optimisation approaches such as NOTEARS \cite{zheng2018} reformulate the combinatorial search as a differentiable program by enforcing acyclicity through a smooth constraint.
 
 Despite this progress, most evaluations assume favourable conditions: large samples, low noise, and background knowledge that is either absent or perfectly reliable. Real-world applications rarely satisfy these assumptions --- measurement noise is ubiquitous, and prior knowledge curated from domain literature or expert elicitation is valuable but almost always incomplete and partially incorrect. This paper addresses the intersection of these two challenges: \textbf{noisy data} and \textbf{imperfect prior knowledge}. Rather than treating them as secondary concerns, I take them as the starting point for algorithm design and evaluation.
 
@@ -85,17 +85,17 @@ This paper makes the following contributions:
 \subsection{Causal Discovery from Observational Data}
 
 
-Causal discovery algorithms fall into three families. \textbf{Constraint-based methods} test conditional independencies: PC (~\cite{spirtes2000}) prunes edges from a fully connected graph where independence holds, then orients the remainder via collider detection. It is efficient for sparse graphs, but accuracy depends heavily on test reliability, which degrades with small samples and noisy measurements (the Fisher-Z test is sensitive to non-normality). \textbf{Score-based methods} search DAG space for a graph optimising a scoring function: GES (~\cite{chickering2002}) uses a two-phase greedy search (forward addition, backward pruning) on the BIC score, and is consistent under standard regularity conditions but assumes the true model lies in the search space and sample size is large enough for the asymptotic approximation to hold. \textbf{Continuous optimisation methods} reformulate the search as continuous optimisation: NOTEARS (~\cite{zheng2018}) represents the graph as a weighted adjacency matrix $W$ and optimises data loss $+\lambda_1\|W\|_1+\rho\cdot h(W)$, where $h(W)=\operatorname{tr}(e^{W\circ W})-d$ is a smooth acyclicity constraint. This removes the need for combinatorial search but requires thresholding $W$ (\texttt{w\_threshold}) to a sparse DAG, and the choice of threshold has a dramatic impact on performance (Section~4.4).
+Causal discovery algorithms fall into three families. \textbf{Constraint-based methods} test conditional independencies: PC \cite{spirtes2000} prunes edges from a fully connected graph where independence holds, then orients the remainder via collider detection. It is efficient for sparse graphs, but accuracy depends heavily on test reliability, which degrades with small samples and noisy measurements (the Fisher-Z test is sensitive to non-normality). \textbf{Score-based methods} search DAG space for a graph optimising a scoring function: GES \cite{chickering2002} uses a two-phase greedy search (forward addition, backward pruning) on the BIC score, and is consistent under standard regularity conditions but assumes the true model lies in the search space and sample size is large enough for the asymptotic approximation to hold. \textbf{Continuous optimisation methods} reformulate the search as continuous optimisation: NOTEARS \cite{zheng2018} represents the graph as a weighted adjacency matrix $W$ and optimises data loss $+\lambda_1\|W\|_1+\rho\cdot h(W)$, where $h(W)=\operatorname{tr}(e^{W\circ W})-d$ is a smooth acyclicity constraint. This removes the need for combinatorial search but requires thresholding $W$ (\texttt{w\_threshold}) to a sparse DAG, and the choice of threshold has a dramatic impact on performance (Section~4.4).
 
 \subsection{Noise Sensitivity in Causal Discovery}
 
 
-Several studies examine how noise affects causal discovery. Identifiability theory for additive noise models (~\cite{hoyer2009}; ~\cite{peters2014}) establishes conditions for determining causal direction in the bivariate case, though these guarantees degrade rapidly with noise variance. Empirically, Scutari and Denis (2014) showed constraint-based methods drop considerably under noisy conditional independence tests, while score-based methods fare somewhat better but still suffer as SNR decreases. My work extends these findings by systematically evaluating how SoftPriorGES degrades under controlled SNR levels, showing the soft-prior mechanism provides disproportionate benefit precisely where noise most damages baseline methods.
+Several studies examine how noise affects causal discovery. Identifiability theory for additive noise models \cite{hoyer2009}, \cite{peters2014} establishes conditions for determining causal direction in the bivariate case, though these guarantees degrade rapidly with noise variance. Empirically, Scutari and Denis (2014) showed constraint-based methods drop considerably under noisy conditional independence tests, while score-based methods fare somewhat better but still suffer as SNR decreases. My work extends these findings by systematically evaluating how SoftPriorGES degrades under controlled SNR levels, showing the soft-prior mechanism provides disproportionate benefit precisely where noise most damages baseline methods.
 
 \subsection{Prior Knowledge Integration}
 
 
-Prior knowledge has been incorporated through several mechanisms. \textbf{Hard constraints} enforce knowledge strictly --- forbidding edges (~\cite{meek1995}) or fixing graph structure (~\cite{shields2008}) --- but are brittle: a single incorrect constraint can catastrophically mislead the search. \textbf{Bayesian approaches} place prior distributions over graph structures (~\cite{heckerman1995}), but full Bayesian inference over DAGs is intractable beyond a handful of nodes. \textbf{Soft constraints} penalise violations of prior statements rather than forbidding them, an idea dating at least to Natori et al. (2020). My work builds on this line but differs by (i) providing a unified formulation for both score-based (GES) and continuous-optimisation (NOTEARS) frameworks, (ii) evaluating robustness across a wider range of noise conditions and prior error rates, and (iii) investigating multiple penalty shapes and integration modes (additive vs.\ multiplicative).
+Prior knowledge has been incorporated through several mechanisms. \textbf{Hard constraints} enforce knowledge strictly --- forbidding edges \cite{meek1995} or fixing graph structure \cite{shields2008} --- but are brittle: a single incorrect constraint can catastrophically mislead the search. \textbf{Bayesian approaches} place prior distributions over graph structures \cite{heckerman1995}, but full Bayesian inference over DAGs is intractable beyond a handful of nodes. \textbf{Soft constraints} penalise violations of prior statements rather than forbidding them, an idea dating at least to Natori et al. (2020). My work builds on this line but differs by (i) providing a unified formulation for both score-based (GES) and continuous-optimisation (NOTEARS) frameworks, (ii) evaluating robustness across a wider range of noise conditions and prior error rates, and (iii) investigating multiple penalty shapes and integration modes (additive vs.\ multiplicative).
 
 \subsection{Gap in the Literature}
 
@@ -118,14 +118,14 @@ This section describes the experimental pipeline: data generation, prior knowled
 \textbf{Structural equation models:} For linear data, each variable is a weighted sum of its parents plus independent Gaussian noise:
 
 \begin{equation}
-X\_j = \sum\_{i \in \text{Pa}(j)} w\_{ij} X\_i + \varepsilon\_j, \quad \varepsilon\_j \sim \mathcal{N}(0, \sigma^2\_j)
+X_j = \sum_{i \in \text{Pa}(j)} w_{ij} X_i + \varepsilon_j, \quad \varepsilon_j \sim \mathcal{N}(0, \sigma^2_j)
 \end{equation}
 
 
 For nonlinear data, I apply a tanh transformation to the parent contribution:
 
 \begin{equation}
-X\_j = \tanh\left(\sum\_{i \in \text{Pa}(j)} w\_{ij} X\_i\right) + \varepsilon\_j
+X_j = \tanh\left(\sum_{i \in \text{Pa}(j)} w_{ij} X_i\right) + \varepsilon_j
 \end{equation}
 
 
@@ -137,7 +137,7 @@ Four mechanisms are implemented: linear, tanh, quadratic, and cubic.
 Noise is injected synthetically in a fully controlled manner. Signal-to-noise ratio is set by scaling the noise variance after data generation. For a target SNR, I compute:
 
 \begin{equation}
-\sigma^2\_{\text{noise}} = \frac{\text{Var}(X\_j^{\text{clean}})}{\text{SNR}}
+\sigma^2_{\text{noise}} = \frac{\text{Var}(X_j^{\text{clean}})}{\text{SNR}}
 \end{equation}
 
 
@@ -162,9 +162,9 @@ SoftPriorGES augments the GES BIC score with a penalty term that discourages vio
 
 \begin{equation}
 \begin{aligned}
-S\_{\text{total}}(G) &= \text{BIC}(G) \\
-&\quad - \text{prior\_scale} \cdot \sum\_{(i,j) \in \mathcal{P}} \\
-&\qquad \lambda\_{ij} \cdot \text{violation}\_{ij}(G)
+S_{\text{total}}(G) &= \text{BIC}(G) \\
+&\quad - \text{prior\_scale} \cdot \sum_{(i,j) \in \mathcal{P}} \\
+&\qquad \lambda_{ij} \cdot \text{violation}_{ij}(G)
 \end{aligned}
 \end{equation}
 
@@ -184,9 +184,9 @@ SoftPriorNOTEARS incorporates the same penalty into the NOTEARS objective:
 
 \begin{equation}
 \begin{aligned}
-\mathcal{L}(W) &= \frac{1}{2n}\|X - XW\|\_F^2 + \lambda\_1\|W\|\_1 + \rho \cdot h(W) \\
-&\quad + \text{prior\_scale} \cdot \sum\_{(i,j) \in \mathcal{P}} \\
-&\qquad \lambda\_{ij} \cdot \text{penalty}\_{ij}(W)
+\mathcal{L}(W) &= \frac{1}{2n}\|X - XW\|_F^2 + \lambda_1\|W\|_1 + \rho \cdot h(W) \\
+&\quad + \text{prior\_scale} \cdot \sum_{(i,j) \in \mathcal{P}} \\
+&\qquad \lambda_{ij} \cdot \text{penalty}_{ij}(W)
 \end{aligned}
 \end{equation}
 
@@ -194,14 +194,14 @@ SoftPriorNOTEARS incorporates the same penalty into the NOTEARS objective:
 For present-edge priors, I use an exponential penalty:
 
 \begin{equation}
-\text{penalty}\_{ij}(W) = \exp(-\alpha \cdot W\_{ij}^2)
+\text{penalty}_{ij}(W) = \exp(-\alpha \cdot W_{ij}^2)
 \end{equation}
 
 
-which is maximal when W\_{ij} = 0 (edge absent) and decays to near-zero as the weight grows. For absent-edge priors, I use a quadratic penalty:
+which is maximal when $W_{ij} = 0$ (edge absent) and decays to near-zero as the weight grows. For absent-edge priors, I use a quadratic penalty:
 
 \begin{equation}
-\text{penalty}\_{ij}(W) = W\_{ij}^2
+\text{penalty}_{ij}(W) = W_{ij}^2
 \end{equation}
 
 
@@ -215,18 +215,18 @@ I use the Structural Hamming Distance (SHD, counting edge insertions, deletions,
 \subsection{Experiment Configuration}
 
 
-Table~\ref{tab:sweep_design} (Section~IV) summarises the experimental sweep parameters; I conduct 22 experiment sweeps totalling 4,417+ runs (only 3 failures, from the known GES NumPy 2.x incompatibility) plus fifteen further ablation sweeps (Appendix~A) covering penalty shapes, multiplicative mode, adaptive scaling, directional priors, auto-thresholding, orientation-from-weights, scaled L1, degree distribution, latent confounders, uncertainty-aware weighting, and the two-stage hybrid. Default parameters unless varied: $n_{\text{samples}}$=300, prior coverage=0.8, prior error rate=0.1, \texttt{prior\_scale}=1.0, \texttt{w\_threshold}=0.3, $\lambda_1$=0.1. Ten independent seeds are used per condition (5 for the 5-node noise sweep); reported metrics are means $\pm$ std across seeds, with the seed controlling both DAG generation and prior generation so comparisons are fair.
+Table~\ref{tab:sweep-design} (Section~IV) summarises the experimental sweep parameters; I conduct 22 experiment sweeps totalling 4,417+ runs (only 3 failures, from the known GES NumPy 2.x incompatibility) plus fifteen further ablation and robustness studies (Appendix~A) covering penalty shapes, multiplicative mode, adaptive scaling, directional priors, auto-thresholding, orientation-from-weights, scaled L1, degree distribution, prior-guided search order, the two-stage hybrid, and five supplementary extensions. Default parameters unless varied: $n_{\text{samples}}$=300, prior coverage=0.8, prior error rate=0.1, \texttt{prior\_scale}=1.0, \texttt{w\_threshold}=0.3, $\lambda_1$=0.1. Ten independent seeds are used per condition (5 for the 5-node noise sweep); reported metrics are means $\pm$ std across seeds, with the seed controlling both DAG generation and prior generation so comparisons are fair.
 
 \subsection{Real-World Case Study: Sachs Dataset}
 
 
-I validate on the Sachs protein-signalling dataset (~\cite{sachs2005}): 11 proteins under 853 observational conditions, with a consensus network of 17 directed edges as ground truth. This consensus, drawn from prior biological literature, is the standard benchmark in the field though not a known gold standard, and provides a stress-test of generalisability: real-world nonlinearities, measurement noise, and potential unobserved confounders are present, unlike in controlled synthetic settings.
+I validate on the Sachs protein-signalling dataset \cite{sachs2005}: 11 proteins under 853 observational conditions, with a consensus network of 17 directed edges as ground truth. This consensus, drawn from prior biological literature, is the standard benchmark in the field though not a known gold standard, and provides a stress-test of generalisability: real-world nonlinearities, measurement noise, and potential unobserved confounders are present, unlike in controlled synthetic settings.
 
 
 \section{Results}
 
 
-I organise results by research question, drawing across multiple sweeps as needed. Table~\ref{tab:sweep_design} summarises the sweep design; full per-condition tables (mean $\pm$ std) are provided in the supplementary CSV files in the repository.
+I organise results by research question, drawing across multiple sweeps as needed. Table~\ref{tab:sweep-design} summarises the sweep design; full per-condition tables (mean $\pm$ std) are provided in the supplementary CSV files in the repository.
 
 \begin{table}[htbp]
 \centering
@@ -247,7 +247,7 @@ Degree dist. & 8 caps & 1 & 2 & 5 & 10 & 500 \\
 \end{tabular}%
 }
 \caption{Key experimental sweeps: parameters and run counts.}
-\label{tab:sweep_design}
+\label{tab:sweep-design}
 \end{table}
 
 \subsection{RQ1: Noise Sensitivity (How Does Noise Affect Algorithms?)}
@@ -259,19 +259,19 @@ Degree dist. & 8 caps & 1 & 2 & 5 & 10 & 500 \\
 \centering
 \includegraphics[width=\columnwidth]{figures/fig1_f1_vs_snr.png}
 \caption{Adjacency F1 across five SNR levels (clean, 4, 2, 1, 0.5) for linear and tanh mechanisms on 10-node graphs (10 seeds).}
-\label{fig:f1_vs_snr}
+\label{fig:f1-vs-snr}
 \end{figure}
 
-Fig.~\ref{fig:f1_vs_snr} shows the fine noise sweep (10 nodes, all 5 algorithms). On \textbf{linear} data, SoftPriorGES leads at all SNR levels (0.800 clean to 0.436 at SNR=0.5), losing 25\% of its clean adjF1 by SNR=1; GES drops from 0.754 to 0.294, a 34\% loss. On \textbf{tanh} data the gap is wider (0.875 vs.\ 0.802 clean; 0.681 vs.\ 0.406 at SNR=1.0), with GES losing 49\%. SoftPriorNOTEARS is competitive on tanh (0.782 clean, 0.353 at SNR=1) but collapses on linear at SNR $\le$ 1. PC loses only 5--11\% from its lower baseline and becomes the second-best method at SNR=0.5 (0.365 on linear), because its conditional independence tests degrade more gently than the BIC score at extreme noise, even though it trails GES at high SNR. NOTEARS with the default w\_threshold=0.3 produces near-empty graphs on both mechanisms at all but the cleanest linear data --- confirming the threshold problem examined in Section~4.4.
+Fig.~\ref{fig:f1-vs-snr} shows the fine noise sweep (10 nodes, all 5 algorithms). On \textbf{linear} data, SoftPriorGES leads at all SNR levels (0.800 clean to 0.436 at SNR=0.5), losing 25\% of its clean adjF1 by SNR=1; GES drops from 0.754 to 0.294, a 34\% loss. On \textbf{tanh} data the gap is wider (0.875 vs.\ 0.802 clean; 0.681 vs.\ 0.406 at SNR=1.0), with GES losing 49\%. SoftPriorNOTEARS is competitive on tanh (0.782 clean, 0.353 at SNR=1) but collapses on linear at SNR $\le$ 1. PC loses only 5--11\% from its lower baseline and becomes the second-best method at SNR=0.5 (0.365 on linear), because its conditional independence tests degrade more gently than the BIC score at extreme noise, even though it trails GES at high SNR. NOTEARS with the default w\_threshold=0.3 produces near-empty graphs on both mechanisms at all but the cleanest linear data --- confirming the threshold problem examined in Section~4.4.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig6_noise_mechanism.png}
 \caption{Noise $\times$ mechanism interaction across four mechanisms (linear, tanh, quadratic, cubic) with PC, GES, and SoftPriorGES on 5-node DAGs at three SNR levels.}
-\label{fig:noise_mechanism}
+\label{fig:noise-mechanism}
 \end{figure}
 
-Fig.~\ref{fig:noise_mechanism} confirms SoftPriorGES as the winner across all 12 conditions (4 mechanisms $\times$ 3 SNR levels) on 5-node DAGs, with the largest gap on the tanh and cubic mechanisms where baseline performance is weakest. On quadratic data, GES drops from 0.348 (clean, SNR=2) to 0.290 (SNR=1) while SoftPriorGES still reaches 0.723--0.831.
+Fig.~\ref{fig:noise-mechanism} confirms SoftPriorGES as the winner across all 12 conditions (4 mechanisms $\times$ 3 SNR levels) on 5-node DAGs, with the largest gap on the tanh and cubic mechanisms where baseline performance is weakest. On quadratic data, GES drops from 0.348 (clean, SNR=2) to 0.290 (SNR=1) while SoftPriorGES still reaches 0.723--0.831.
 
 \subsection{RQ2: Prior Quality (What Happens When Priors Are Wrong?)}
 
@@ -294,10 +294,10 @@ prior\_scale & Error 0\% & Error 10\% & Error 30\% & Error 50\% \\
 \end{tabular}%
 }
 \caption{Prior quality sweep: adjacency F1 by prior\_scale and error rate on 5-node linear DAGs at SNR=2 with 80\% prior coverage. GES = 0.381, PC = 0.348 (unaffected by the prior).}
-\label{tab:prior_quality}
+\label{tab:prior-quality}
 \end{table}
 
-Table~\ref{tab:prior_quality} varies both the prior error rate and \texttt{prior\_scale}. At the default scale, adjF1 stays in a narrow 0.835--0.870 band regardless of error rate --- the weak penalty lets correct priors help while letting the data override incorrect ones, making it a safe default when prior reliability is unknown. At scale=10, correct priors achieve near-perfect recovery, but 50\% error costs 37\% (0.967 $\to$ 0.612). At scale=50, 50\% error produces 0.478 --- worse than ignoring the prior entirely --- because the strong penalty entrenches incorrect statements the data cannot overcome. This directly answers RQ2: the mechanism is a calibrated trade-off, not simple invariance, that practitioners can tune via \texttt{prior\_scale} based on their confidence in the available domain knowledge.
+Table~\ref{tab:prior-quality} varies both the prior error rate and \texttt{prior\_scale}. At the default scale, adjF1 stays in a narrow 0.835--0.870 band regardless of error rate --- the weak penalty lets correct priors help while letting the data override incorrect ones, making it a safe default when prior reliability is unknown. At scale=10, correct priors achieve near-perfect recovery, but 50\% error costs 37\% (0.967 $\to$ 0.612). At scale=50, 50\% error produces 0.478: still above the prior-free GES baseline of 0.381, so the prior remains marginally useful, but almost all of its benefit is forfeited relative to the 0.967 the same penalty strength achieves with correct priors --- because a strong penalty entrenches incorrect statements the data can no longer overcome. This directly answers RQ2: the mechanism is a calibrated trade-off, not simple invariance, that practitioners can tune via \texttt{prior\_scale} based on their confidence in the available domain knowledge.
 
 \subsection{RQ3: Soft Prior vs. No Prior (Under What Conditions Does the Improvement Manifest?)}
 
@@ -328,10 +328,10 @@ Table~\ref{tab:improvement} shows the improvement increases with noise, peaking 
 \centering
 \includegraphics[width=\columnwidth]{figures/fig8_improvement_heatmap.png}
 \caption{Improvement heatmap ($\Delta$ adjF1 = SoftPriorGES $-$ GES) across all conditions in the fine noise sweep.}
-\label{fig:improvement_heatmap}
+\label{fig:improvement-heatmap}
 \end{figure}
 
-Fig.~\ref{fig:improvement_heatmap} visualises this improvement across all conditions: the SoftPriorGES row is entirely positive, confirming it outperforms every other method at every noise level, with the largest cells at low SNR.
+Fig.~\ref{fig:improvement-heatmap} visualises this improvement across all conditions: the SoftPriorGES row is entirely positive, confirming it outperforms every other method at every noise level, with the largest cells at low SNR.
 
 \subsection{NOTEARS Threshold Optimisation}
 
@@ -342,7 +342,7 @@ Fig.~\ref{fig:improvement_heatmap} visualises this improvement across all condit
 \centering
 \includegraphics[width=\columnwidth]{figures/fig3_threshold_sweep.png}
 \caption{Effect of w\_threshold on NOTEARS and SoftPriorNOTEARS adjacency F1 for linear and tanh mechanisms on 10-node graphs.}
-\label{fig:threshold_sweep}
+\label{fig:threshold-sweep}
 \end{figure}
 
 \begin{table}[htbp]
@@ -363,7 +363,7 @@ w\_threshold & NOTEARS (lin.) & SP-NOTEARS (lin.) & NOTEARS (tanh) & SP-NOTEARS 
 \label{tab:threshold}
 \end{table}
 
-Fig.~\ref{fig:threshold_sweep} and Table~\ref{tab:threshold} show that w\_threshold=0.0 is optimal for both algorithms on linear data, while 0.1 is optimal for SoftPriorNOTEARS on tanh (0.827 adjF1, competitive with SoftPriorGES); the default 0.3 destroys all signal on tanh for bare NOTEARS (adjF1 = 0.000). The poor performance of NOTEARS-based methods in the main sweeps (all run at w\_threshold=0.3) is therefore largely an artefact of a poor default hyperparameter, not a limitation of the method itself.
+Fig.~\ref{fig:threshold-sweep} and Table~\ref{tab:threshold} show that w\_threshold=0.0 is optimal for both algorithms on linear data, while 0.1 is optimal for SoftPriorNOTEARS on tanh (0.827 adjF1, competitive with SoftPriorGES); the default 0.3 destroys all signal on tanh for bare NOTEARS (adjF1 = 0.000). The poor performance of NOTEARS-based methods in the main sweeps (all run at w\_threshold=0.3) is therefore largely an artefact of a poor default hyperparameter, not a limitation of the method itself.
 
 \begin{figure}[htbp]
 \centering
@@ -382,14 +382,14 @@ Fig.~\ref{fig:threshold_sweep} and Table~\ref{tab:threshold} show that w\_thresh
 \centering
 \includegraphics[width=\columnwidth]{figures/fig2_algorithm_comparison.png}
 \caption{Algorithm comparison across graph sizes (10, 15, 20 nodes) and mechanisms (linear, tanh) at SNR=2.}
-\label{fig:algorithm_comparison}
+\label{fig:algorithm-comparison}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig7_scale_comparison.png}
 \caption{Algorithm performance scaling with graph size (10 $\to$ 15 $\to$ 20 nodes) at SNR=2.}
-\label{fig:scale_comparison}
+\label{fig:scale-comparison}
 \end{figure}
 
 \begin{table}[htbp]
@@ -408,19 +408,19 @@ SoftPriorNOTEARS (tanh) & 0.758 & 0.710 & 0.664 & $-$12\% \\
 \end{tabular}%
 }
 \caption{Algorithm performance by graph size: adjacency F1 at n=10, 15, and 20 nodes at SNR=2.}
-\label{tab:scale_comparison}
+\label{tab:scale-comparison}
 \end{table}
 
-Fig.~\ref{fig:algorithm_comparison}, Fig.~\ref{fig:scale_comparison}, and Table~\ref{tab:scale_comparison} show that all algorithms degrade as graph size increases (more edges to recover, a larger search space), but SoftPriorGES remains strongest at every size on both linear and tanh; on tanh, SoftPriorNOTEARS stays close behind with a more gradual decline. The larger relative drop for SoftPriorGES (26\% on linear, 15\% on tanh, vs.\ PC's 6\%) reflects PC's already-low baseline rather than better scaling, since PC's absolute adjF1 remains well below SoftPriorGES at every size.
+Fig.~\ref{fig:algorithm-comparison}, Fig.~\ref{fig:scale-comparison}, and Table~\ref{tab:scale-comparison} show that all algorithms degrade as graph size increases (more edges to recover, a larger search space), but SoftPriorGES remains strongest at every size on both linear and tanh; on tanh, SoftPriorNOTEARS stays close behind with a more gradual decline. The larger relative drop for SoftPriorGES (26\% on linear, 15\% on tanh, vs.\ PC's 6\%) reflects PC's already-low baseline rather than better scaling, since PC's absolute adjF1 remains well below SoftPriorGES at every size.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig4_sample_size.png}
 \caption{Effect of sample size on algorithm performance at SNR=2 (100 $\to$ 5,000 samples) on 10-node linear graphs.}
-\label{fig:sample_size}
+\label{fig:sample-size}
 \end{figure}
 
-Fig.~\ref{fig:sample_size} shows that SoftPriorGES is the best method across all sample sizes (100--5,000), with adjF1 from 0.618 (n=100) to 0.661 (n=1,000). GES improves steadily with more data (0.495 $\to$ 0.593). NOTEARS-based methods are effectively sample-invariant because w\_threshold=0.3 blocks edges regardless of how well they are estimated. PC benefits most from additional samples (0.245 $\to$ 0.585), eventually overtaking GES, reflecting the improved reliability of conditional independence tests with more data.
+Fig.~\ref{fig:sample-size} shows that SoftPriorGES is the best method across all sample sizes (100--5,000), with adjF1 from 0.618 (n=100) to 0.661 (n=1,000). GES improves steadily with more data (0.495 $\to$ 0.593). NOTEARS-based methods are effectively sample-invariant because w\_threshold=0.3 blocks edges regardless of how well they are estimated. PC benefits most from additional samples (0.245 $\to$ 0.585), eventually overtaking GES, reflecting the improved reliability of conditional independence tests with more data.
 
 \subsection{Real-Data Validation (Sachs Dataset)}
 
@@ -446,11 +446,11 @@ GES & --- & 0.211 & 0.211 & 15 & 2.0 \\
 \label{tab:sachs}
 \end{table}
 
-Table~\ref{tab:sachs} shows SoftPriorGES achieves competitive adjacency F1 (0.462, vs.\ 0.472 for NOTEARS-based methods) while producing the most compact estimated graph (9 edges vs.\ 17 true, SHD 14). NOTEARS at w\_thr=0.0 gives the best orientation F1 (0.268) but at the cost of a dense, largely uninterpretable graph (110 edges, SHD 55). GES succeeds here (adjF1 = 0.211), recovering the same sparse skeleton as PC after fixing a prior NumPy 2.x incompatibility in \texttt{causallearn}. The ensemble combining SoftPriorGES with NOTEARS top-10 edges achieves adjF1 = 0.588 --- a 25\% improvement over the best individual method and the best cross-dataset configuration tested (\S A.2).
+Table~\ref{tab:sachs} shows SoftPriorGES achieves competitive adjacency F1 (0.462, vs.\ 0.472 for NOTEARS-based methods) while producing the most compact estimated graph (9 edges vs.\ 17 true, SHD 14). NOTEARS at w\_thr=0.0 gives the best orientation F1 (0.268) but at the cost of a dense, largely uninterpretable graph (110 edges, SHD 55). GES succeeds here (adjF1 = 0.211), recovering the same sparse skeleton as PC after fixing a prior NumPy 2.x incompatibility in \texttt{causallearn}. The ensemble combining SoftPriorGES with NOTEARS top-10 edges achieves adjF1 = 0.588 --- a 25\% improvement over the best individual method and the best cross-dataset configuration tested (\S A.7).
 
 \subsection{Ablation Studies and Robustness Checks}
 
-Fourteen further ablation and robustness studies were conducted (full tables and discussion in Appendix~A); I summarise the key results here. Of four penalty shapes tested for SoftPriorNOTEARS, only the exponential decay produces non-empty graphs, since it alone provides strong gradient near zero while not penalising already-established weights (A.2). Adaptive prior scaling by SNR is a no-regret default (A.2). A dedicated degree-bound sweep (900 runs across symmetric and asymmetric caps, Erd\H{o}s--R\'{e}nyi, and scale-free baselines) confirms SoftPriorGES is effectively invariant to degree caps, whereas GES and PC are sensitive to asymmetric caps (A.3). Reordering the GES search queue to favour prior-supported edges (\texttt{prior\_search\_order}) gives \textbf{no measurable benefit} over the penalty mechanism alone (A.4), and a two-stage hybrid (GES skeleton, NOTEARS orientation) matches SoftPriorGES's adjacency while modestly improving orientation stability (A.4). Five further extensions --- Bayesian confidence updating, active learning of priors, nonlinear penalty forms, richer prior types (ancestor/temporal-order), and uncertainty-aware bootstrap weighting --- all produced null results (A.5), together confirming that the discrete violation penalty itself, not search heuristics or confidence adaptation, is the effective component of SoftPriorGES.
+Fifteen further ablation and robustness studies were conducted (full tables and discussion in Appendix~A); I summarise the key results here. Of four penalty shapes tested for SoftPriorNOTEARS, only the exponential decay produces non-empty graphs, since it alone provides strong gradient near zero while not penalising already-established weights (A.2). Adaptive prior scaling by SNR is a no-regret default (A.2). A dedicated degree-bound sweep (900 runs across symmetric and asymmetric caps, Erd\H{o}s--R\'{e}nyi, and scale-free baselines) confirms SoftPriorGES is effectively invariant to degree caps, whereas GES and PC are sensitive to asymmetric caps (A.3). Reordering the GES search queue to favour prior-supported edges (\texttt{prior\_search\_order}) gives \textbf{no measurable benefit} over the penalty mechanism alone (A.4), and a two-stage hybrid (GES skeleton, NOTEARS orientation) matches SoftPriorGES's adjacency while modestly improving orientation stability (A.4). Five further extensions --- Bayesian confidence updating, active learning of priors, nonlinear penalty forms, richer prior types (ancestor/temporal-order), and uncertainty-aware bootstrap weighting --- all produced null results (A.5), together confirming that the discrete violation penalty itself, not search heuristics or confidence adaptation, is the effective component of SoftPriorGES.
 
 \section{Discussion}
 
@@ -475,12 +475,12 @@ Beyond confirming that soft priors improve accuracy, several non-obvious finding
 
 \textbf{Adjacency-only prior and single real-world dataset:} the prior encodes only edge presence/absence, so richer knowledge (pathways, temporal order, effect sign) could help orientation further; validation is limited to Sachs, so generalisability to other domains is unverified.
 
-\textbf{Latent confounders:} a dedicated experiment introduces hidden root confounders; SoftPriorGES degrades monotonically as latents increase ($-$30\% adjF1 at 4 latents) but still outperforms every other algorithm's unconfounded baseline, though real-world confounding may take more complex forms than the pure-root model tested.
+\textbf{Latent confounders:} a dedicated experiment introduces hidden root confounders; SoftPriorGES degrades monotonically as latents increase ($-$39\% adjF1 at 4 latents, 0.963 $\to$ 0.589) but still outperforms every other algorithm's unconfounded baseline, though real-world confounding may take more complex forms than the pure-root model tested.
 
 \subsection{Comparison with Prior Work}
 
 
-My results align with Natori et al.\ (2020) in finding that soft-constraint priors improve score-based causal discovery; I extend this by unifying the penalty across GES and NOTEARS, testing wider noise and error conditions, and showing \texttt{prior\_scale} controls a calibrated trade-off between prior influence and data evidence. My RQ1 findings specialise the large-scale noise-robustness picture of Constantinou et al.~\cite{constantinou2021} (score-based methods degrade more gracefully than constraint-based ones, though this can reverse under soft-prior augmentation). Constantinou et al.~\cite{constantinou2023} find static knowledge integration matters less as sample size grows; my sample-size sweep (\S4.5) shows a distinct pattern --- the soft-prior benefit persists across sample sizes because the penalty scale, not sample size, governs how much the prior can be overridden. Kitson and Constantinou~\cite{kitson2025} find dynamically-requested knowledge outperforms static integration; my search-order ablation (Appendix~A.4) tests a weaker form of dynamism and finds no benefit, suggesting their gain comes specifically from adaptively choosing \emph{which} relationships to query. Finally, the NOTEARS threshold issue has been noted before (~\cite{zheng2018}) but its magnitude --- near-zero to competitive --- has not been systematically documented.
+My results align with Natori et al.\ (2020) in finding that soft-constraint priors improve score-based causal discovery; I extend this by unifying the penalty across GES and NOTEARS, testing wider noise and error conditions, and showing \texttt{prior\_scale} controls a calibrated trade-off between prior influence and data evidence. My RQ1 findings specialise the large-scale noise-robustness picture of Constantinou et al.~\cite{constantinou2021} (score-based methods degrade more gracefully than constraint-based ones, though this can reverse under soft-prior augmentation). Constantinou et al.~\cite{constantinou2023} find static knowledge integration matters less as sample size grows; my sample-size sweep (\S4.5) shows a distinct pattern --- the soft-prior benefit persists across sample sizes because the penalty scale, not sample size, governs how much the prior can be overridden. Kitson and Constantinou~\cite{kitson2025} find dynamically-requested knowledge outperforms static integration; my search-order ablation (Appendix~A.4) tests a weaker form of dynamism and finds no benefit, suggesting their gain comes specifically from adaptively choosing \emph{which} relationships to query. Finally, the NOTEARS threshold issue has been noted before \cite{zheng2018} but its magnitude --- near-zero to competitive --- has not been systematically documented.
 
 
 \section{Conclusion}
@@ -491,7 +491,7 @@ This work presented a systematic investigation of soft-prior augmentation for ca
 \begin{enumerate}
   \item \textbf{SoftPriorGES is the strongest method overall} (adjF1 0.64--0.84 across most 10--20 node conditions), a consistent improvement over all baselines.
   \item \textbf{Graceful degradation under noise:} the soft prior is most valuable exactly where data is least reliable, while unaided methods collapse.
-  \item \textbf{Calibrated prior-data trade-off:} the default \texttt{prior\_scale=1.0} gives weak-but-robust improvement across all error rates (adjF1 0.84--0.87); higher scales amplify both the benefit of correct priors (up to 0.967) and the harm of incorrect ones (down to 0.478), giving practitioners a tunable knob matched to their confidence in the knowledge.
+  \item \textbf{Calibrated prior-data trade-off:} the default \texttt{prior\_scale=1.0} gives weak-but-robust improvement across all error rates (adjF1 0.84--0.87); higher scales amplify both the benefit of correct priors (up to 0.967) and the cost of incorrect ones (down to 0.478, though still above the prior-free baseline of 0.381), giving practitioners a tunable knob matched to their confidence in the knowledge.
   \item \textbf{NOTEARS threshold optimisation:} the default w\_threshold=0.3 is severely suboptimal; 0.0 gives a usable baseline, and SoftPriorNOTEARS at 0.1 matches SoftPriorGES on nonlinear data.
   \item \textbf{Orientation remains challenging} (F1 0.1--0.5) with adjacency-only priors; directional priors with NOTEARS show promise (up to 0.72) but need further work.
   \item \textbf{Latent confounders degrade but do not break SoftPriorGES:} a 120-run sweep shows monotonic degradation (adjF1 0.963 $\to$ 0.589 at 4 latents), yet it still beats every other algorithm's unconfounded baseline.
@@ -549,6 +549,8 @@ Full per-condition tables (mean $\pm$ std) for all sweeps are provided in \textt
 
 \subsection{A.2 Ablation Study Summary}
 
+Table~\ref{tab:ablation} summarises the configurations and key results of the ablation studies referenced throughout Sections~IV--V; full per-condition tables are in the supplementary CSV files.
+
 \begin{table*}[htbp]
 \centering
 \caption{Ablation study summary.}
@@ -575,9 +577,9 @@ Two-stage hybrid & 10$\times$2$\times$4 & Matches SPGES adj; oriF1 gain on linea
 
 All main experiments control density via a single \texttt{edge\_prob} parameter. A dedicated degree-bound sweep (\texttt{graph\_type="degree\_bounded"}, starting from an Erd\H{o}s--R\'{e}nyi base with edge\_prob=0.4, 10 nodes) tests 8 caps (4 symmetric + 4 asymmetric) across all 5 algorithms with 10 seeds (400 runs), plus Erd\H{o}s--R\'{e}nyi and scale-free baselines (100 runs). SoftPriorGES is effectively invariant to degree caps (adjF1 0.653--0.665 across symmetric settings, rising to 0.767 on the sparsest asymmetric setting DB-(1,4)). GES and PC are stable on symmetric caps (adjF1 0.560--0.598 and 0.42--0.56 respectively) but show strong sensitivity to \emph{asymmetry}: both achieve their best result on DB-(1,4) --- low in-degree, high out-degree --- and their worst on DB-(4,1), because a low in-degree makes both greedy search and conditional-independence testing easier. NOTEARS methods improve monotonically with looser symmetric caps but show no asymmetric advantage, since they optimise a continuous weight matrix without an explicit topological ordering. The scale-free baseline (hub degree up to 9 on 10 nodes) is hardest for all algorithms. These results confirm the main conclusions are not artefacts of a particular degree distribution, though asymmetric caps matter substantially for GES and PC; full per-condition tables are in the supplementary CSV files.
 
-\subsection{A.4 Prior-Guided Search Order and Two-Stage Hybrid}\label{sec:search_order}
+\subsection{A.4 Prior-Guided Search Order and Two-Stage Hybrid}\label{sec:search-order}
 
-The penalty mechanism guides the search through the score but does not change the order in which candidate edges are evaluated. An alternative reorders the forward (ADD) phase so present-prior edges are considered first and absent-prior edges are skipped, giving the search a head start toward the known skeleton. Table~\ref{tab:search_order} shows this provides \textbf{no measurable benefit} (adjF1 differences of $-$0.008 to $+$0.002): GES evaluates \emph{all} candidate edges each ADD phase and picks the highest-scoring one regardless of queue order, so the score function --- including the soft-prior penalty --- already contains the information needed to guide the search. An earlier 3-seed experiment suggesting gains of up to +0.086 adjF1 at 20 nodes was undersampling noise that vanished under 10 seeds.
+The penalty mechanism guides the search through the score but does not change the order in which candidate edges are evaluated. An alternative reorders the forward (ADD) phase so present-prior edges are considered first and absent-prior edges are skipped, giving the search a head start toward the known skeleton. Table~\ref{tab:search-order} shows this provides \textbf{no measurable benefit} (adjF1 differences of $-$0.008 to $+$0.002): GES evaluates \emph{all} candidate edges each ADD phase and picks the highest-scoring one regardless of queue order, so the score function --- including the soft-prior penalty --- already contains the information needed to guide the search. An earlier 3-seed experiment suggesting gains of up to +0.086 adjF1 at 20 nodes was undersampling noise that vanished under 10 seeds.
 
 \begin{table}[htbp]
 \centering
@@ -595,10 +597,10 @@ Setting & GES & SPGES (order=F) & SPGES (order=T) \\
 \end{tabular}%
 }
 \caption{Prior-guided search order comparison: adjacency F1 / orientation F1, 10 and 20 node graphs at SNR=2, 10\% prior error, 80\% coverage (10 seeds).}
-\label{tab:search_order}
+\label{tab:search-order}
 \end{table}
 
-An alternative to reordering within one algorithm is a two-stage hybrid: Stage~1 uses GES with prior-informed test ordering to find a skeleton respecting the prior's adjacency claims; Stage~2 applies that skeleton as a hard mask to SoftPriorNOTEARS, so the same priors act as soft orientation preferences. Table~\ref{tab:two_stage_hybrid} shows the hybrid matches SoftPriorGES adjacency exactly (Stage~1 is the same GES) while improving orientation on linear data (0.427 vs.\ 0.403) with lower variance, indicating NOTEARS acts as a consistent post-processor. On tanh, SoftPriorNOTEARS alone has the best orientation (0.745) but produces many spurious edges; the hybrid avoids this via the GES skeleton constraint.
+An alternative to reordering within one algorithm is a two-stage hybrid: Stage~1 uses GES with prior-informed test ordering to find a skeleton respecting the prior's adjacency claims; Stage~2 applies that skeleton as a hard mask to SoftPriorNOTEARS, so the same priors act as soft orientation preferences. Table~\ref{tab:two-stage-hybrid} shows the hybrid matches SoftPriorGES adjacency exactly (Stage~1 is the same GES) while improving orientation on linear data (0.427 vs.\ 0.403) with lower variance, indicating NOTEARS acts as a consistent post-processor. On tanh, SoftPriorNOTEARS alone has the best orientation (0.745) but produces many spurious edges; the hybrid avoids this via the GES skeleton constraint.
 
 \begin{table}[htbp]
 \centering
@@ -616,12 +618,12 @@ Two-stage hybrid & \textbf{0.667} / \textbf{0.831} & \textbf{0.427} / 0.559 \\
 \end{tabular}%
 }
 \caption{Two-stage hybrid on 10-node graphs (10 seeds, SNR=2, 80\% coverage, 10\% error).}
-\label{tab:two_stage_hybrid}
+\label{tab:two-stage-hybrid}
 \end{table}
 
 \subsection{A.5 Supplementary Experiments and Null Results}
 
-Five further investigations (1,004 runs total) tested extensions to the core approach; all produced null results, summarised here to guide future work away from unproductive directions. \textbf{Bayesian confidence updating} (an online rule adjusting per-edge confidence during optimisation, 432 runs) changes adjF1 by $\le 0.002$ in both frameworks: L-BFGS-B converges in 15--25 iterations, too few updates to redirect the trajectory, and GES's own converged solution determines the "agreement" signal, so the update only reinforces the status quo. \textbf{Active learning of priors} (choosing which edge an expert should label next by bootstrap disagreement vs.\ random, 50 runs) is null because even a single randomly-chosen prior edge already drives SoftPriorGES to near-maximum adjF1 on 5-node graphs, leaving no room to improve. \textbf{Nonlinear confidence-penalty forms} (squared and negative-log, 216 runs) do not beat the default linear form overall (adjF1 0.879 vs.\ 0.873 and 0.857); neg-log paradoxically raises adjF1 at SNR=1 but collapses orientation F1 (0.079 vs.\ 0.674). \textbf{Richer prior types} (ancestor and temporal-order, 216 runs) underperform edge-level priors on both metrics; temporal-order priors are satisfied by a fully reversed graph, destroying orientation recovery (oriF1 0.19 vs.\ 0.66). \textbf{Uncertainty-aware bootstrap weighting} (replacing fixed penalty weights with PC bootstrap frequencies, 90 runs) leaves adjF1 unchanged but collapses orientation F1 by 94\%, because bootstrap confidences on small graphs are too diffuse to discriminate. Together with the search-order null result (\S\ref{sec:search_order}), this gives seven null results overall, each confirming that the penalty mechanism itself --- not search heuristics, confidence adaptation, or richer prior representations --- is the effective component of SoftPriorGES.
+Five further investigations (1,004 runs total) tested extensions to the core approach; all produced null results, summarised here to guide future work away from unproductive directions. \textbf{Bayesian confidence updating} (an online rule adjusting per-edge confidence during optimisation, 432 runs) changes adjF1 by $\le 0.002$ in both frameworks: L-BFGS-B converges in 15--25 iterations, too few updates to redirect the trajectory, and GES's own converged solution determines the "agreement" signal, so the update only reinforces the status quo. \textbf{Active learning of priors} (choosing which edge an expert should label next by bootstrap disagreement vs.\ random, 50 runs) is null because even a single randomly-chosen prior edge already drives SoftPriorGES to near-maximum adjF1 on 5-node graphs, leaving no room to improve. \textbf{Nonlinear confidence-penalty forms} (squared and negative-log, 216 runs) do not beat the default linear form overall (adjF1 0.879 vs.\ 0.873 and 0.857); neg-log paradoxically raises adjF1 at SNR=1 but collapses orientation F1 (0.079 vs.\ 0.674). \textbf{Richer prior types} (ancestor and temporal-order, 216 runs) underperform edge-level priors on both metrics; temporal-order priors are satisfied by a fully reversed graph, destroying orientation recovery (oriF1 0.19 vs.\ 0.66). \textbf{Uncertainty-aware bootstrap weighting} (replacing fixed penalty weights with PC bootstrap frequencies, 90 runs) leaves adjF1 unchanged but collapses orientation F1 by 94\%, because bootstrap confidences on small graphs are too diffuse to discriminate. Together with the search-order null result (\S\ref{sec:search-order}) and two further negatives from Table~\ref{tab:ablation} --- orientation-from-weights and scaled L1, neither of which changes performance --- this gives eight null results overall, each confirming that the penalty mechanism itself --- not search heuristics, confidence adaptation, or richer prior representations --- is the effective component of SoftPriorGES.
 
 \subsection{A.6 Implementation Note}
 

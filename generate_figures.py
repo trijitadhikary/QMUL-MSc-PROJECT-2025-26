@@ -115,8 +115,6 @@ def fig1_f1_vs_snr():
             ax.set_ylabel("Adjacency F1")
         ax.set_ylim(-0.05, 1.05)
         ax.legend(frameon=False)
-
-    fig.suptitle("Figure 1: Adjacency F1 vs. Noise Level", fontweight="bold", y=1.02)
     fig.tight_layout()
     fig.savefig(OUT / "fig1_f1_vs_snr.png")
     print("  -> figures/fig1_f1_vs_snr.png")
@@ -164,8 +162,6 @@ def fig2_algorithm_comparison():
         ax.set_ylabel("Adjacency F1" if idx == 0 else "")
         ax.set_ylim(0, 1.1)
         ax.legend(frameon=False, title="Node count")
-
-    fig.suptitle("Figure 2: Algorithm Comparison by Graph Size (SNR=2)", fontweight="bold", y=1.02)
     fig.tight_layout()
     fig.savefig(OUT / "fig2_algorithm_comparison.png")
     print("  -> figures/fig2_algorithm_comparison.png")
@@ -204,8 +200,6 @@ def fig3_threshold_sweep():
         ax.set_ylim(-0.05, 1.05)
         ax.legend(frameon=False)
         ax.xaxis.set_major_formatter(mticker.FormatStrFormatter("%.1f"))
-
-    fig.suptitle("Figure 3: NOTEARS Threshold Optimization", fontweight="bold", y=1.02)
     fig.tight_layout()
     fig.savefig(OUT / "fig3_threshold_sweep.png")
     print("  -> figures/fig3_threshold_sweep.png")
@@ -242,7 +236,6 @@ def fig4_sample_size():
     ax.set_xticks([100, 300, 1000, 5000])
     ax.set_xticklabels(["100", "300", "1K", "5K"])
     ax.legend(frameon=False, ncol=2)
-    ax.set_title("Figure 4: Effect of Sample Size (linear, SNR=2)", fontweight="bold")
 
     fig.tight_layout()
     fig.savefig(OUT / "fig4_sample_size.png")
@@ -311,9 +304,6 @@ def fig5_prior_quality():
     ax.set_ylim(0, 1.1)
     ax.legend(frameon=False, fontsize=8)
     ax.set_title("At Default Scale (prior_scale=1.0)", fontweight="bold", fontsize=11)
-
-    fig.suptitle("Figure 5: Prior Quality × Scale Trade-off (linear, SNR=2)",
-                 fontweight="bold", y=1.02)
     fig.tight_layout()
     fig.savefig(OUT / "fig5_prior_quality.png")
     print("  -> figures/fig5_prior_quality.png")
@@ -362,7 +352,6 @@ def fig6_noise_mechanism():
     handles = [plt.Rectangle((0, 0), 1, 1, color=COLORS[a]) for a in ["PC", "GES", "SoftPriorGES"]]
     fig.legend(handles, ["PC", "GES", "SoftPriorGES"], loc="lower center",
                ncol=3, frameon=False, fontsize=10)
-    fig.suptitle("Figure 6: Noise × Mechanism (5-node DAGs)", fontweight="bold", y=1.01)
     fig.tight_layout(rect=[0, 0.05, 1, 0.97])
     fig.savefig(OUT / "fig6_noise_mechanism.png")
     print("  -> figures/fig6_noise_mechanism.png")
@@ -403,8 +392,6 @@ def fig7_scale_comparison():
         ax.set_ylim(0, 1.1)
         ax.set_xticks([10, 15, 20])
         ax.legend(frameon=False)
-
-    fig.suptitle("Figure 7: Scaling to Larger Graphs (SNR=2)", fontweight="bold", y=1.02)
     fig.tight_layout()
     fig.savefig(OUT / "fig7_scale_comparison.png")
     print("  -> figures/fig7_scale_comparison.png")
@@ -478,7 +465,6 @@ def fig8_improvement_heatmap():
                     fontsize=8, color=text_color, fontweight="bold")
 
     fig.colorbar(im, ax=axes, shrink=0.6, pad=0.02)
-    fig.suptitle("Figure 8: Soft-Prior Improvement Over GES Baseline", fontweight="bold", y=1.02)
     fig.tight_layout()
     fig.savefig(OUT / "fig8_improvement_heatmap.png")
     print("  -> figures/fig8_improvement_heatmap.png")
@@ -524,8 +510,6 @@ def fig9_orientation_comparison():
             ax.set_ylabel("Orientation F1")
         ax.set_ylim(-0.05, 1.05)
         ax.legend(frameon=False, fontsize=8)
-
-    fig.suptitle("Figure 9: Orientation F1 vs. Noise Level", fontweight="bold", y=1.02)
     fig.tight_layout()
     fig.savefig(OUT / "fig9_orientation_comparison.png")
     print("  -> figures/fig9_orientation_comparison.png")
@@ -570,8 +554,6 @@ def fig10_precision_recall():
         ax.set_ylim(-0.05, 1.05)
         ax.plot([0, 1], [0, 1], "k--", alpha=0.2, linewidth=0.5)
         ax.legend(frameon=False, fontsize=8)
-
-    fig.suptitle("Figure 10: Precision–Recall Trade-off (all SNR levels)", fontweight="bold", y=1.02)
     fig.tight_layout()
     fig.savefig(OUT / "fig10_precision_recall.png")
     print("  -> figures/fig10_precision_recall.png")
