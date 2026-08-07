@@ -1,6 +1,11 @@
 """Verify numerical claims in thesis against CSV data files."""
+from pathlib import Path
+
 import pandas as pd
 import numpy as np
+
+# Resolve data/ relative to this file so the script runs from any location.
+_DATA = Path(__file__).resolve().parent / "data"
 
 TOL_F1 = 0.005
 
@@ -42,7 +47,7 @@ print("=" * 70)
 print("SECTION 4.4: NOTEARS Threshold Optimisation")
 print("=" * 70)
 
-df_th = pd.read_csv('/mnt/c/TrijitPG/project/causal-discovery-project/data/threshold_sweep_results.csv')
+df_th = pd.read_csv(_DATA / 'threshold_sweep_results.csv')
 
 # Average all F1 metrics across 10 seeds (dag_seed=0..9) for each config
 grp_th = df_th.groupby(['mechanism', 'algorithm', 'notears_w_threshold']).agg(
@@ -91,7 +96,7 @@ print("=" * 70)
 print("SECTION 4.5.1: Graph Size (Scale Sweep)")
 print("=" * 70)
 
-df_sc = pd.read_csv('/mnt/c/TrijitPG/project/causal-discovery-project/data/scale_sweep_results.csv')
+df_sc = pd.read_csv(_DATA / 'scale_sweep_results.csv')
 
 # All F1 table values use SNR=2.0
 grp_sc = df_sc[df_sc['snr'] == 2.0].groupby(['mechanism', 'algorithm', 'n_nodes']).agg(
@@ -177,7 +182,7 @@ print("=" * 70)
 print("SECTION 4.5.2: Sample Size (Sample Sweep)")
 print("=" * 70)
 
-df_sa = pd.read_csv('/mnt/c/TrijitPG/project/causal-discovery-project/data/sample_sweep_results.csv')
+df_sa = pd.read_csv(_DATA / 'sample_sweep_results.csv')
 
 # Average across 10 seeds for each (algorithm, n_samples)
 grp_sa = df_sa.groupby(['algorithm', 'n_samples']).agg(

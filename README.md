@@ -85,7 +85,9 @@ data/                            # Generated sweep results (35 CSV files)
   csv_deep_analysis.md           # Per-condition breakdowns for all sweeps
 tests/                           # pytest test suite (232 tests, all passing)
 figures/                         # Generated publication figures (10 PNGs)
-thesis_latex/                    # Final report: thesis.tex, thesis.pdf, figures/
+thesis_latex/                    # Final report LaTeX source: thesis.tex, figures/, IEEEtran.cls
+                                 #   (compiled PDF submitted separately; rebuild with
+                                 #    pdflatex thesis.tex — run twice to resolve references)
 ```
 
 ---
@@ -225,6 +227,11 @@ pip install -r requirements.txt
 ---
 
 ## Run
+
+> **Windows note:** use `python`, not `python3`. The virtual environment provides
+> `python.exe` only, so `python3` falls through to the system/Store install, which
+> does not have `causal-learn` and will raise `ModuleNotFoundError: No module named
+> 'causallearn'`.
 
 ```powershell
 # Demo sweep: 2 noise levels × 5 algorithms × 2 seeds (20 runs)

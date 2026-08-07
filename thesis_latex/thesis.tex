@@ -113,7 +113,7 @@ This section describes the experimental pipeline: data generation, prior knowled
 \subsection{Data Generation}
 
 
-\textbf{Random DAG generation:} Ground-truth DAGs use a random topological ordering. For \texttt{n} nodes, I sample a random permutation to define variable order, then create an edge for each ordered pair $(i,j)$, $i<j$, with probability \texttt{edge\_prob} (0.4 for all main experiments; see Appendix~A.3 for varied graph densities). Edge weights are drawn uniformly from $[-1.0,-0.25]\cup[0.25,1.0]$ to avoid near-zero weights indistinguishable from absent edges.
+\textbf{Random DAG generation:} Ground-truth DAGs use a random topological ordering. For \texttt{n} nodes, I sample a random permutation to define variable order, then create an edge for each ordered pair $(i,j)$, $i<j$, with probability \texttt{edge\_prob} (0.4 for all main experiments; see Appendix~A.3 for varied graph densities). Edge-weight magnitudes are drawn uniformly from $[0.5, 2.0]$ with a random sign (i.e.\ weights in $[-2.0,-0.5]\cup[0.5,2.0]$), avoiding near-zero weights indistinguishable from absent edges.
 
 \textbf{Structural equation models:} For linear data, each variable is a weighted sum of its parents plus independent Gaussian noise:
 
@@ -134,21 +134,21 @@ Four mechanisms are implemented: linear, tanh, quadratic, and cubic.
 \subsubsection{Controlled Noise Injection (SNR Control)}
 
 
-Noise is injected synthetically in a fully controlled manner. Signal-to-noise ratio is set by scaling the noise variance after data generation. For a target SNR, I compute:
+Noise is injected synthetically in a fully controlled manner. SNR is defined on the amplitude (standard-deviation) scale: for a target SNR, the per-variable noise standard deviation is
 
 \begin{equation}
-\sigma^2_{\text{noise}} = \frac{\text{Var}(X_j^{\text{clean}})}{\text{SNR}}
+\sigma_{\text{noise}} = \frac{\sigma(X_j^{\text{clean}})}{\text{SNR}}, \qquad \text{i.e.}\ \sigma^2_{\text{noise}} = \frac{\text{Var}(X_j^{\text{clean}})}{\text{SNR}^2}
 \end{equation}
 
 
-and add independent zero-mean Gaussian noise with this variance to each variable. SNR values tested include: clean (no added noise), 4.0, 2.0, 1.0, and 0.5. Only additive noise is used throughout; measurement-noise variants follow the same mathematical model but are not separately tested.
+and independent zero-mean Gaussian noise with this standard deviation is added to each variable. SNR values tested include: clean (no added noise), 4.0, 2.0, 1.0, and 0.5. Only additive noise is used throughout; measurement-noise variants follow the same mathematical model but are not separately tested.
 
 \subsection{Prior Knowledge Modelling}
 
 
 Domain knowledge is represented as triples $(i,j,\text{edge\_present},\text{confidence})$, where \texttt{edge\_present} indicates whether edge $i\to j$ is believed to exist and \texttt{confidence}$\,\in[0,1]$ weights the belief's strength. Prior knowledge is generated from the ground-truth DAG by sampling a subset of node pairs, in one of two modes: \textbf{adjacency mode} generates one statement per sampled pair (present/absent, encoding skeleton only); \textbf{orientation mode} generates two directional statements per sampled true edge $i\to j$ (present for $i\to j$, absent for $j\to i$). Both perfect (\texttt{error\_rate}=0.0, all statements correct) and imperfect regimes are tested by randomly flipping a fraction \texttt{error\_rate} of statements (0.1, 0.3, 0.5; default 0.1, i.e.\ 10\% deliberately wrong).
 
-Three confidence schemes are supported --- fixed (default 0.9 for all statements), uniform random ($[0.5,1.0]$), and tiered (high/medium/low proportions) --- though all experiments here use the fixed scheme. In every case, confidence values are assigned synthetically by the experimenter rather than elicited from a human expert, since the prior statements themselves are synthetically generated from the ground-truth DAG. This provides a controlled proxy for the range of certainty a practitioner might report, without the confounds of real expert elicitation.
+Three confidence schemes are supported --- fixed (default 0.9 for all statements), uniform random ($[0.1,1.0]$), and tiered (high/medium/low proportions) --- though all experiments here use the fixed scheme. In every case, confidence values are assigned synthetically by the experimenter rather than elicited from a human expert, since the prior statements themselves are synthetically generated from the ground-truth DAG. This provides a controlled proxy for the range of certainty a practitioner might report, without the confounds of real expert elicitation.
 
 \subsection{Algorithms}
 
@@ -215,7 +215,7 @@ I use the Structural Hamming Distance (SHD, counting edge insertions, deletions,
 \subsection{Experiment Configuration}
 
 
-Table~\ref{tab:sweep-design} (Section~IV) summarises the experimental sweep parameters; I conduct 22 experiment sweeps totalling 4,417+ runs (only 3 failures, from the known GES NumPy 2.x incompatibility) plus fifteen further ablation and robustness studies (Appendix~A) covering penalty shapes, multiplicative mode, adaptive scaling, directional priors, auto-thresholding, orientation-from-weights, scaled L1, degree distribution, prior-guided search order, the two-stage hybrid, and five supplementary extensions. Default parameters unless varied: $n_{\text{samples}}$=300, prior coverage=0.8, prior error rate=0.1, \texttt{prior\_scale}=1.0, \texttt{w\_threshold}=0.3, $\lambda_1$=0.1. Ten independent seeds are used per condition (5 for the 5-node noise sweep); reported metrics are means $\pm$ std across seeds, with the seed controlling both DAG generation and prior generation so comparisons are fair.
+Table~\ref{tab:sweep-design} (Section~IV) summarises the experimental sweep parameters; I conduct 22 experiment sweeps totalling 4,417+ runs (no failures in the final sweeps; an early topology sweep hit the known GES NumPy 2.x incompatibility, since patched and superseded by Appendix~A.3) plus fifteen further ablation and robustness studies (Appendix~A) covering penalty shapes, multiplicative mode, adaptive scaling, directional priors, auto-thresholding, orientation-from-weights, scaled L1, degree distribution, prior-guided search order, the two-stage hybrid, and five supplementary extensions. Default parameters unless varied: $n_{\text{samples}}$=300, prior coverage=0.8, prior error rate=0.1, \texttt{prior\_scale}=1.0, \texttt{w\_threshold}=0.3, $\lambda_1$=0.1. Ten independent seeds are used per condition (5 for the 5-node noise and prior-quality sweeps); reported metrics are means $\pm$ std across seeds, with the seed controlling both DAG generation and prior generation so comparisons are fair.
 
 \subsection{Real-World Case Study: Sachs Dataset}
 
