@@ -20,7 +20,7 @@ import traceback
 import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 if __package__ in {None, ""}:
 	project_root = Path(__file__).resolve().parents[2]
@@ -321,7 +321,7 @@ def _run_single_internal(
 ) -> RunResult:
 	"""Internal single-run executor with optional dataset export paths."""
 	# Base fields copied from config for the result row.
-	base = dict(
+	base: dict[str, Any] = dict(
 		n_samples=config.n_samples,
 		n_nodes=config.n_nodes,
 		edge_prob=config.edge_prob,
