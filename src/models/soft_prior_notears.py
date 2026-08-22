@@ -449,7 +449,7 @@ def run_soft_prior_notears(
 
 	return AlgorithmResult(
 		algorithm="SoftPriorNOTEARS",
-		estimated_adjacency=estimated_adj,
+		estimated_adjacency=estimated_adj.T,  # CONVENTION FIX: emit [child, parent]
 		true_adjacency=dataset.adjacency,
 		data=dataset.data,
 		node_names=dataset.node_names,

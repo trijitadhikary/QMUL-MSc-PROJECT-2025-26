@@ -176,7 +176,9 @@ class TestGenerateRichPriors:
 		for s in priors.statements:
 			assert s.prior_type == "ancestor"
 		# All generated ancestor statements should be correct (no errors).
-		reach = compute_reachability(chain_adj)
+		# generate_prior_knowledge transposes on entry, so statement indices
+		# refer to the transposed (parent, child) matrix
+		reach = compute_reachability(chain_adj.T)
 		for s in priors.statements:
 			assert reach[s.i, s.j] == 1, f"Ancestor claim ({s.i}→{s.j}) should hold in true graph"
 

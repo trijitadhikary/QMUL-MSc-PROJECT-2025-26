@@ -442,6 +442,10 @@ def generate_prior_knowledge(
 	ValueError
 		On invalid parameter combinations.
 	"""
+
+	# CONVENTION FIX: caller passes adjacency[child, parent]; this module
+	# treats [i, j] as i -> j, so transpose on entry.
+	adjacency = np.asarray(adjacency).T
 	adjacency = np.asarray(adjacency, dtype=int)
 	n = adjacency.shape[0]
 	if adjacency.ndim != 2 or adjacency.shape[1] != n:

@@ -262,7 +262,7 @@ def run_notears(
 
 	return AlgorithmResult(
 		algorithm="NOTEARS",
-		estimated_adjacency=estimated_adj,
+		estimated_adjacency=estimated_adj.T,  # CONVENTION FIX: emit [child, parent]
 		true_adjacency=dataset.adjacency,
 		data=dataset.data,
 		node_names=dataset.node_names,

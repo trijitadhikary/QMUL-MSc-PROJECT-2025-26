@@ -570,7 +570,7 @@ def run_soft_prior_ges(
 
 	return AlgorithmResult(
 		algorithm="SoftPriorGES",
-		estimated_adjacency=adj,
+		estimated_adjacency=adj.T,  # CONVENTION FIX: emit [child, parent]
 		true_adjacency=dataset.adjacency,
 		data=dataset.data,
 		node_names=dataset.node_names,

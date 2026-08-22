@@ -45,7 +45,8 @@ def test_coverage_respected(small_adj):
 def test_zero_error_rate_statements_match_truth(small_adj):
 	pks = generate_prior_knowledge(small_adj, coverage=1.0, error_rate=0.0)
 	for s in pks.statements:
-		assert s.edge_present == bool(small_adj[s.i, s.j])
+		# adjacency is [child, parent]; statement i->j corresponds to adj[j, i]
+		assert s.edge_present == bool(small_adj[s.j, s.i])
 
 
 def test_error_rate_flips_correct_fraction(small_adj):
@@ -92,7 +93,8 @@ def test_confidence_matrix_sign_convention(small_adj):
 		for j in range(small_adj.shape[0]):
 			if i == j:
 				continue
-			if small_adj[i, j] == 1:
+			# adjacency is [child, parent]; confidence matrix is [parent, child]
+			if small_adj[j, i] == 1:
 				assert mat[i, j] > 0
 			else:
 				assert mat[i, j] < 0
@@ -141,11 +143,11 @@ def test_orientation_mode_correct_directions(small_adj):
 	pks = generate_prior_knowledge(small_adj, prior_mode="orientation", coverage=1.0, error_rate=0.0)
 	for s in pks.statements:
 		if s.edge_present:
-			assert small_adj[s.i, s.j] == 1, f"Present statement {s.i}→{s.j} does not match true edge"
+			assert small_adj[s.j, s.i] == 1, f"Present statement {s.i}→{s.j} does not match true edge"
 		else:
-			assert small_adj[s.i, s.j] == 0, f"Absent statement {s.i}→{s.j} contradicts true edge"
+			assert small_adj[s.j, s.i] == 0, f"Absent statement {s.i}→{s.j} contradicts true edge"
 			# The reverse direction of an absent statement must be a true edge
-			assert small_adj[s.j, s.i] == 1, f"Absent statement {s.i}→{s.j} has no true edge in reverse"
+			assert small_adj[s.i, s.j] == 1, f"Absent statement {s.i}→{s.j} has no true edge in reverse"
 
 
 def test_orientation_mode_coverage_respected(small_adj):
@@ -194,8 +196,9 @@ def test_orientation_mode_confidence_matrix(small_adj):
 			if i == j:
 				continue
 			if small_adj[i, j] == 1:
-				assert mat[i, j] > 0, f"True edge {i}→{j} should have positive confidence"
-				assert mat[j, i] < 0, f"Reverse {j}→{i} should have negative confidence"
+				# adj[i, j]=1 means j -> i, so the positive entry is mat[j, i]
+				assert mat[j, i] > 0, f"True edge {j}→{i} should have positive confidence"
+				assert mat[i, j] < 0, f"Reverse {i}→{j} should have negative confidence"
 
 
 def test_invalid_prior_mode_raises(small_adj):

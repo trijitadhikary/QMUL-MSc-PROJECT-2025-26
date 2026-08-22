@@ -643,4 +643,105 @@ Combining SoftPriorGES with NOTEARS top-k edges via majority voting achieves the
 The optimal k (number of NOTEARS edges) was 10 for synthetic and 15 for Sachs, suggesting that the ensemble benefits from NOTEARS's recall without inheriting its sparsity problem.
 
 
+\subsection{A.8 Erratum: Adjacency Convention Mismatch (post-submission)}
+
+\textbf{This appendix documents an implementation error identified after
+submission.} It is included so that the affected results are not read as
+sound, and so that the correction is fully traceable.
+
+\textbf{The error.} The data generator stores the ground-truth adjacency
+matrix with the convention $A[i,j]=1 \Rightarrow j \to i$ (row indexes the
+child, column the parent), and the \texttt{causallearn} wrappers for PC and
+GES emit matrices in the same convention. Three components written for this
+project --- the prior-knowledge generator, SoftPriorGES, and the from-scratch
+NOTEARS implementation --- use the opposite convention,
+$A[i,j]=1 \Rightarrow i \to j$. Consequently, prior statements were supplied
+to the proposed algorithms with their edge directions reversed.
+
+\textbf{Why it escaped detection.} The fault is self-consistent: the priors
+were reversed, the search learned reversed edges, and the evaluation compares
+matrices entry-by-entry, so a reversed edge occupying the matching cell scored
+as correct. Verified directly on a two-variable system with an unambiguous
+ground truth ($X_0 \to X_1$), the pipeline reported adjacency F1 $=1.000$,
+orientation F1 $=1.000$ and SHD $=0$ for an estimate asserting
+$X_1 \to X_0$. The unit-test suite did not detect it because each module was
+tested in isolation against its own internal convention; no test crossed the
+generator--prior--algorithm boundary with a known causal direction.
+
+More precisely, the test suite did not merely miss the fault --- it encoded it.
+Because the priors were reversed \emph{and} the estimates were reversed, the
+two errors cancel in any entry-by-entry matrix comparison, so an end-to-end
+test asserting that the recovered graph equals the ground truth passes on the
+faulty code. Only a test that interrogates the \emph{semantic} content of a
+prior statement --- asking whether it names the direction the data was actually
+generated with --- can detect the mismatch. Confirming this, of three
+integration tests added after the fix, the two that compare matrices pass under
+both conventions, while the one asserting the direction named by a prior
+statement fails on the original code. Corrected versions of the four affected
+unit tests, together with the new boundary tests
+(\texttt{tests/test\_convention.py}), accompany the revised implementation.
+
+\textbf{Scope.} Adjacency-based results are unaffected, since a skeleton is
+invariant under transposition. This includes the noise-sensitivity analysis
+(\S IV-A), the prior-quality trade-off (\S IV-B, Table~\ref{tab:prior-quality}),
+the scaling behaviour (\S IV-E), the NOTEARS threshold finding (\S IV-D) and
+the latent-confounder study. Orientation F1 for the three affected
+implementations, and SHD for those same methods, are not reliable as reported.
+
+\textbf{Corrected results.} Table~\ref{tab:erratum} reports a matched re-run
+of the fine noise sweep (10 nodes, 5 SNR levels, 10 seeds, 500 runs per
+configuration), with the codebase held fixed and only the convention corrected.
+Baseline methods are unchanged to three decimal places, confirming they were
+never affected. The error systematically \emph{understated} the proposed
+method: SoftPriorGES gains $+0.12$ to $+0.21$ orientation F1 and $+0.02$ to
+$+0.04$ adjacency F1.
+
+\begin{table}[htbp]
+\centering
+\caption{Matched re-run isolating the convention correction. Mean over 5 SNR
+levels and 10 seeds.}
+\label{tab:erratum}
+\small
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+& & \multicolumn{2}{c}{adjacency F1} & \multicolumn{2}{c}{orientation F1} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Mech. & Algorithm & as-subm. & corr. & as-subm. & corr. \\
+\midrule
+linear & PC               & 0.425 & 0.425 & 0.236 & 0.236 \\
+       & GES              & 0.549 & 0.549 & 0.336 & 0.336 \\
+       & NOTEARS          & 0.534 & 0.534 & 0.310 & 0.310 \\
+       & SoftPriorGES     & 0.695 & \textbf{0.718} & 0.455 & \textbf{0.576} \\
+       & SoftPriorNOTEARS & 0.535 & 0.534 & 0.310 & 0.311 \\
+\midrule
+tanh   & PC               & 0.573 & 0.573 & 0.207 & 0.207 \\
+       & GES              & 0.573 & 0.573 & 0.391 & 0.391 \\
+       & NOTEARS          & 0.567 & 0.567 & 0.333 & 0.344 \\
+       & SoftPriorGES     & 0.804 & \textbf{0.841} & 0.536 & \textbf{0.749} \\
+       & SoftPriorNOTEARS & 0.771 & 0.760 & 0.676 & 0.708 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Effect on the two-stage hybrid (Appendix A.4).} The hybrid
+requires no code change: Stage 1's DAG is consumed only as a symmetrised
+skeleton, which carries no orientation, and Stage 2 obtains its directions
+through SoftPriorNOTEARS, so the correction propagates automatically. Its
+reported comparison does not survive, however. On a matched re-run (10 nodes,
+SNR=2, 10 seeds), correcting the convention moves SoftPriorGES orientation F1
+from 0.371 to 0.518 (linear) and 0.486 to 0.756 (tanh), while the hybrid moves
+only from 0.432 to 0.436 and 0.549 to 0.586. The modest orientation advantage
+attributed to the two-stage hybrid in Appendix A.4 is therefore an artefact of
+this error: once corrected, SoftPriorGES alone orients better than the hybrid
+on both mechanisms, and the hybrid offers no advantage over the simpler method.
+
+\textbf{Consequence for the conclusions.} The central claim --- that
+soft-prior augmentation improves structural recovery, and that the penalty
+scale acts as a calibrated dial --- is unaffected, and is strengthened
+marginally on adjacency. Conclusion finding 5, that orientation remains the
+principal weakness at 0.1--0.5 F1, does not survive: corrected SoftPriorGES
+orientation F1 is 0.58 (linear) and 0.75 (tanh). The orientation ceiling
+reported in this paper is substantially an artefact of this error rather than
+a property of the method.
+
 \end{document}
