@@ -353,9 +353,9 @@ Fig.~\ref{fig:improvement-heatmap} visualises this improvement across all condit
 \toprule
 w\_threshold & NOTEARS (lin.) & SP-NOTEARS (lin.) & NOTEARS (tanh) & SP-NOTEARS (tanh) \\
 \midrule
-0.0 & 0.533 & 0.535 & 0.564 & 0.575 \\
-0.1 & 0.331 & 0.330 & 0.320 & \textbf{0.827} \\
-0.3 & 0.155 & 0.143 & 0.000 & 0.758 \\
+0.0 & 0.533 & 0.534 & 0.566 & 0.567 \\
+0.1 & 0.331 & 0.370 & 0.394 & \textbf{0.808} \\
+0.3 & 0.155 & 0.156 & 0.000 & 0.695 \\
 \bottomrule
 \end{tabular}%
 }
@@ -363,7 +363,7 @@ w\_threshold & NOTEARS (lin.) & SP-NOTEARS (lin.) & NOTEARS (tanh) & SP-NOTEARS 
 \label{tab:threshold}
 \end{table}
 
-Fig.~\ref{fig:threshold-sweep} and Table~\ref{tab:threshold} show that w\_threshold=0.0 is optimal for both algorithms on linear data, while 0.1 is optimal for SoftPriorNOTEARS on tanh (0.827 adjF1, competitive with SoftPriorGES); the default 0.3 destroys all signal on tanh for bare NOTEARS (adjF1 = 0.000). The poor performance of NOTEARS-based methods in the main sweeps (all run at w\_threshold=0.3) is therefore largely an artefact of a poor default hyperparameter, not a limitation of the method itself.
+Fig.~\ref{fig:threshold-sweep} and Table~\ref{tab:threshold} show that w\_threshold=0.0 is optimal for both algorithms on linear data, while 0.1 is optimal for SoftPriorNOTEARS on tanh (0.808 adjF1, competitive with SoftPriorGES); the default 0.3 destroys all signal on tanh for bare NOTEARS (adjF1 = 0.000). The poor performance of NOTEARS-based methods in the main sweeps (all run at w\_threshold=0.3) is therefore largely an artefact of a poor default hyperparameter, not a limitation of the method itself.
 
 \begin{figure}[htbp]
 \centering
@@ -464,7 +464,7 @@ Beyond confirming that soft priors improve accuracy, several non-obvious finding
 
 \textbf{Why SoftPriorNOTEARS lags SoftPriorGES:} despite a more powerful continuous optimiser, SoftPriorNOTEARS consistently underperforms on linear data because its $\exp(-\alpha w^2)$ penalty decays to near-zero at $|w|>1$, so the optimiser effectively ignores present-edge priors once a weight is established --- compounded by the acyclicity constraint competing for gradient updates. SoftPriorGES's discrete violation indicator avoids this, surviving the search intact; on tanh data the gap nearly closes, since the nonlinear mechanism produces a more favourable weight distribution.
 
-\textbf{Orientation trails adjacency:} orientation F1 (0.52--0.76 after the correction of Appendix~A.8) remains below adjacency F1 (0.67--0.88) throughout, since the prior encodes only adjacency information; the exception is SoftPriorNOTEARS with directional priors on tanh (oriF1 up to 0.72), where NOTEARS's signed-weight representation better exploits directional signal.
+\textbf{Orientation trails adjacency:} orientation F1 (0.52--0.82 across SNR levels after the correction of Appendix~A.8) remains below adjacency F1 throughout, since the prior encodes only adjacency information; the exception is SoftPriorNOTEARS with directional priors on tanh (oriF1 up to 0.72), where NOTEARS's signed-weight representation better exploits directional signal.
 
 \subsection{Limitations}
 
@@ -695,8 +695,11 @@ implementations, and SHD for those same methods, are not reliable as reported.
 \textbf{Corrected results.} Table~\ref{tab:erratum} reports a matched re-run
 of the fine noise sweep (10 nodes, 5 SNR levels, 10 seeds, 500 runs per
 configuration), with the codebase held fixed and only the convention corrected.
-Baseline methods are unchanged to three decimal places, confirming they were
-never affected. The error systematically \emph{understated} the proposed
+PC and GES are unchanged to three decimal places, confirming they were never
+affected. The from-scratch NOTEARS implementation is itself one of the three
+components corrected and shifts marginally (tanh orientation F1 $0.333 \to
+0.344$); the effect is small because it commonly retains both directions of an
+edge before thresholding, so transposing its output changes little. The error systematically \emph{understated} the proposed
 method: SoftPriorGES gains $+0.12$ to $+0.21$ orientation F1 and $+0.02$ to
 $+0.04$ adjacency F1.
 
@@ -762,9 +765,10 @@ directional-prior row of Table~\ref{tab:ablation}, the ensemble figures of
 \S A.7, and every experiment reported in \S A.5 --- uncertainty-aware
 weighting, richer prior types, confidence-penalty forms, Bayesian updating and
 active learning. The prior-quality, scaling and sample-size sweeps report
-adjacency F1 only and are unaffected. The GES, PC and NOTEARS baselines are
-unchanged by the correction, verified to three decimal places, and are reported
-as originally measured. No result in this paper now rests on the uncorrected
+adjacency F1 only and are unaffected. The PC and GES baselines are unchanged by the
+correction, verified to three decimal places, and are reported as originally
+measured; NOTEARS, being one of my own implementations, was corrected with the
+rest of the custom code. No result in this paper now rests on the uncorrected
 code. Corrected and as-submitted result files are retained side by side in the
 repository.
 
