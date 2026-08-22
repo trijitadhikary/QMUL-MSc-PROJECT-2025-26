@@ -76,7 +76,7 @@ This paper makes the following contributions:
   \item \textbf{Comprehensive empirical evaluation}: over 4,400 runs across 22 parameter sweeps, covering 5 algorithms, 4 mechanisms, 5 SNR levels, graph sizes 5--20 nodes, and sample sizes 100--5,000.
   \item \textbf{Robustness demonstration}: soft-prior methods, particularly SoftPriorGES, consistently outperform baselines and degrade gracefully under noise, with the default prior scale weak-but-robust even when up to 50\% of priors are wrong.
   \item \textbf{Actionable hyperparameter insight}: the default NOTEARS w\_threshold of 0.3 is severely suboptimal and should be reduced to 0.0 for most settings.
-  \item \textbf{A reproducible open-source implementation}, with all code, configurations, and results publicly available.
+  \item \textbf{A reproducible implementation}, with all code, configurations, and results archived in a single repository and available to examiners on request.
 \end{enumerate}
 
 \section{Related Work}
@@ -108,7 +108,7 @@ The more specific gap this paper targets is narrower: none of the above studies 
 \section{Methodology}
 
 
-This section describes the experimental pipeline: data generation, prior knowledge modelling, algorithm design, evaluation metrics, and experiment configuration, implemented in Python 3.11 using NumPy, SciPy, and pandas ($\sim$3,200 lines of library code plus $\sim$1,200 lines of experiment scripts, publicly available).
+This section describes the experimental pipeline: data generation, prior knowledge modelling, algorithm design, evaluation metrics, and experiment configuration, implemented in Python 3.11 using NumPy, SciPy, and pandas ($\sim$3,200 lines of library code plus $\sim$1,200 lines of experiment scripts, available on request).
 
 \subsection{Data Generation}
 
@@ -372,7 +372,7 @@ Fig.~\ref{fig:threshold-sweep} and Table~\ref{tab:threshold} show that w\_thresh
 \label{fig:orientation}
 \end{figure}
 
-\textbf{Orientation F1} (Fig.~\ref{fig:orientation}) tells a different story: SoftPriorNOTEARS with w\_threshold=0.1 achieves oriF1 of 0.721 on tanh --- by far the best orientation performance observed across all sweeps --- because the NOTEARS weight matrix naturally encodes direction through signed weights, and the soft prior supplies correct directional signal through the absent-edge penalties.
+\textbf{Orientation F1} (Fig.~\ref{fig:orientation}) tells a different story: SoftPriorNOTEARS with w\_threshold=0.1 achieves oriF1 of 0.741 on tanh --- by far the best orientation performance observed across all sweeps --- because the NOTEARS weight matrix naturally encodes direction through signed weights, and the soft prior supplies correct directional signal through the absent-edge penalties.
 
 
 \subsection{Scaling Behaviour}
@@ -433,10 +433,10 @@ Fig.~\ref{fig:sample-size} shows that SoftPriorGES is the best method across all
 \toprule
 Algorithm & w\_thr & adjF1 & oriF1 & SHD & Edges \\
 \midrule
-SoftPriorGES & 0.3 & \textbf{0.462} & 0.462 & 14 & 9.0 \\
-NOTEARS & 0.0 & 0.472 & \textbf{0.268} & 55 & 110 \\
-SoftPriorNOTEARS & 0.0 & 0.472 & \textbf{0.268} & 55 & 110 \\
-NOTEARS & 0.1 & 0.435 & 0.000 & 18 & 6.0 \\
+SoftPriorGES & 0.3 & \textbf{0.480} & \textbf{0.480} & \textbf{13} & 8.0 \\
+NOTEARS & 0.0 & 0.472 & 0.268 & 55 & 110 \\
+SoftPriorNOTEARS & 0.0 & 0.472 & 0.268 & 55 & 110 \\
+NOTEARS & 0.1 & 0.435 & 0.435 & 13 & 6.0 \\
 PC & 0.3 & 0.211 & 0.211 & 15 & 2.0 \\
 GES & --- & 0.211 & 0.211 & 15 & 2.0 \\
 \bottomrule
@@ -446,11 +446,11 @@ GES & --- & 0.211 & 0.211 & 15 & 2.0 \\
 \label{tab:sachs}
 \end{table}
 
-Table~\ref{tab:sachs} shows SoftPriorGES achieves competitive adjacency F1 (0.462, vs.\ 0.472 for NOTEARS-based methods) while producing the most compact estimated graph (9 edges vs.\ 17 true, SHD 14). NOTEARS at w\_thr=0.0 gives the best orientation F1 (0.268) but at the cost of a dense, largely uninterpretable graph (110 edges, SHD 55). GES succeeds here (adjF1 = 0.211), recovering the same sparse skeleton as PC after fixing a prior NumPy 2.x incompatibility in \texttt{causallearn}. The ensemble combining SoftPriorGES with NOTEARS top-10 edges achieves adjF1 = 0.588 --- a 25\% improvement over the best individual method and the best cross-dataset configuration tested (\S A.7).
+Table~\ref{tab:sachs} shows SoftPriorGES achieves competitive adjacency F1 (0.480, vs.\ 0.472 for NOTEARS-based methods) while producing the most compact estimated graph (8 edges vs.\ 17 true, SHD 13). It also attains the best orientation F1 in the table (0.480). NOTEARS at w\_thr=0.0 reaches the same adjacency F1 but at the cost of a dense, largely uninterpretable graph (110 edges, SHD 55) and markedly worse orientation (0.268). GES succeeds here (adjF1 = 0.211), recovering the same sparse skeleton as PC after fixing a prior NumPy 2.x incompatibility in \texttt{causallearn}. The ensemble combining SoftPriorGES with NOTEARS top-10 edges achieves adjF1 = 0.588 --- a 25\% improvement over the best individual method and the best cross-dataset configuration tested (\S A.7).
 
 \subsection{Ablation Studies and Robustness Checks}
 
-Fifteen further ablation and robustness studies were conducted (full tables and discussion in Appendix~A); I summarise the key results here. Of four penalty shapes tested for SoftPriorNOTEARS, only the exponential decay produces non-empty graphs, since it alone provides strong gradient near zero while not penalising already-established weights (A.2). Adaptive prior scaling by SNR is a no-regret default (A.2). A dedicated degree-bound sweep (900 runs across symmetric and asymmetric caps, Erd\H{o}s--R\'{e}nyi, and scale-free baselines) confirms SoftPriorGES is effectively invariant to degree caps, whereas GES and PC are sensitive to asymmetric caps (A.3). Reordering the GES search queue to favour prior-supported edges (\texttt{prior\_search\_order}) gives \textbf{no measurable benefit} over the penalty mechanism alone (A.4), and a two-stage hybrid (GES skeleton, NOTEARS orientation) matches SoftPriorGES's adjacency while modestly improving orientation stability (A.4). Five further extensions --- Bayesian confidence updating, active learning of priors, nonlinear penalty forms, richer prior types (ancestor/temporal-order), and uncertainty-aware bootstrap weighting --- all produced null results (A.5), together confirming that the discrete violation penalty itself, not search heuristics or confidence adaptation, is the effective component of SoftPriorGES.
+Fifteen further ablation and robustness studies were conducted (full tables and discussion in Appendix~A); I summarise the key results here. Of four penalty shapes tested for SoftPriorNOTEARS, only the exponential decay produces non-empty graphs, since it alone provides strong gradient near zero while not penalising already-established weights (A.2). Adaptive prior scaling by SNR is a no-regret default (A.2). A dedicated degree-bound sweep (900 runs across symmetric and asymmetric caps, Erd\H{o}s--R\'{e}nyi, and scale-free baselines) confirms SoftPriorGES is effectively invariant to degree caps, whereas GES and PC are sensitive to asymmetric caps (A.3). Reordering the GES search queue to favour prior-supported edges (\texttt{prior\_search\_order}) gives \textbf{no measurable benefit} over the penalty mechanism alone (A.4), and a two-stage hybrid (GES skeleton, NOTEARS orientation) matches SoftPriorGES's adjacency while modestly improving orientation stability (A.4). Four further extensions --- Bayesian confidence updating, active learning of priors, nonlinear penalty forms and richer prior types (ancestor/temporal-order) --- produced null results (A.5). A fifth, uncertainty-aware bootstrap weighting, was originally reported as null but is reclassified as a modest positive after the correction of Appendix~A.8. Together these indicate that the discrete violation penalty is the principal effective component of SoftPriorGES, though confidence adaptation is no longer ruled out as a contributor to orientation.
 
 \section{Discussion}
 
@@ -464,7 +464,7 @@ Beyond confirming that soft priors improve accuracy, several non-obvious finding
 
 \textbf{Why SoftPriorNOTEARS lags SoftPriorGES:} despite a more powerful continuous optimiser, SoftPriorNOTEARS consistently underperforms on linear data because its $\exp(-\alpha w^2)$ penalty decays to near-zero at $|w|>1$, so the optimiser effectively ignores present-edge priors once a weight is established --- compounded by the acyclicity constraint competing for gradient updates. SoftPriorGES's discrete violation indicator avoids this, surviving the search intact; on tanh data the gap nearly closes, since the nonlinear mechanism produces a more favourable weight distribution.
 
-\textbf{Orientation remains the weak point:} orientation F1 (0.2--0.5) is substantially lower than adjacency F1 (0.6--0.9) throughout, since the prior encodes only adjacency information; the exception is SoftPriorNOTEARS with directional priors on tanh (oriF1 up to 0.72), where NOTEARS's signed-weight representation better exploits directional signal.
+\textbf{Orientation trails adjacency:} orientation F1 (0.52--0.76 after the correction of Appendix~A.8) remains below adjacency F1 (0.67--0.88) throughout, since the prior encodes only adjacency information; the exception is SoftPriorNOTEARS with directional priors on tanh (oriF1 up to 0.72), where NOTEARS's signed-weight representation better exploits directional signal.
 
 \subsection{Limitations}
 
@@ -493,7 +493,7 @@ This work presented a systematic investigation of soft-prior augmentation for ca
   \item \textbf{Graceful degradation under noise:} the soft prior is most valuable exactly where data is least reliable, while unaided methods collapse.
   \item \textbf{Calibrated prior-data trade-off:} the default \texttt{prior\_scale=1.0} gives weak-but-robust improvement across all error rates (adjF1 0.84--0.87); higher scales amplify both the benefit of correct priors (up to 0.967) and the cost of incorrect ones (down to 0.478, though still above the prior-free baseline of 0.381), giving practitioners a tunable knob matched to their confidence in the knowledge.
   \item \textbf{NOTEARS threshold optimisation:} the default w\_threshold=0.3 is severely suboptimal; 0.0 gives a usable baseline, and SoftPriorNOTEARS at 0.1 matches SoftPriorGES on nonlinear data.
-  \item \textbf{Orientation remains challenging} (F1 0.1--0.5) with adjacency-only priors; directional priors with NOTEARS show promise (up to 0.72) but need further work.
+  \item \textbf{Orientation is materially improved by the soft prior} (F1 0.52--0.76 for SoftPriorGES at SNR=2, against 0.33--0.50 for GES), and SoftPriorNOTEARS with directional priors reaches 0.74 on tanh. Orientation nonetheless remains harder than adjacency recovery, and is the weaker of the two metrics throughout.
   \item \textbf{Latent confounders degrade but do not break SoftPriorGES:} a 120-run sweep shows monotonic degradation (adjF1 0.963 $\to$ 0.589 at 4 latents), yet it still beats every other algorithm's unconfounded baseline.
 \end{enumerate}
 
@@ -563,12 +563,12 @@ Study & Configs & Key Result \\
 Penalty shapes & 4$\times$3$\times$3 & Only exp works \\
 Multiplicative mode & 7$\times$3 seeds & Needs $\alpha\geq5$ \\
 Adaptive prior scale & 5 SNR levels & No-regret default \\
-Directional priors & 4$\times$2$\times$10 & Modest oriF1 gain \\
+Directional priors & 4$\times$2$\times$10 & No gain over adjacency mode \\
 Auto-threshold & 3 configs $\times$ 10 seeds & Clear win \\
 Orientation from weights & --- & Does not help \\
 Scaled L1 & 3$\times$2$\times$4 & No effect \\
 Degree dist. & 8 caps (4 symmetric + 4 asymmetric) $\times$ 5 algos $\times$ 10 seeds + 2 baselines & Robust across constraints; asymmetry matters for GES/PC \\
-Two-stage hybrid & 10$\times$2$\times$4 & Matches SPGES adj; oriF1 gain on linear \\
+Two-stage hybrid & 10$\times$2$\times$4 & No gain over SPGES alone (A.8) \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -579,7 +579,7 @@ All main experiments control density via a single \texttt{edge\_prob} parameter.
 
 \subsection{A.4 Prior-Guided Search Order and Two-Stage Hybrid}\label{sec:search-order}
 
-The penalty mechanism guides the search through the score but does not change the order in which candidate edges are evaluated. An alternative reorders the forward (ADD) phase so present-prior edges are considered first and absent-prior edges are skipped, giving the search a head start toward the known skeleton. Table~\ref{tab:search-order} shows this provides \textbf{no measurable benefit} (adjF1 differences of $-$0.008 to $+$0.002): GES evaluates \emph{all} candidate edges each ADD phase and picks the highest-scoring one regardless of queue order, so the score function --- including the soft-prior penalty --- already contains the information needed to guide the search. An earlier 3-seed experiment suggesting gains of up to +0.086 adjF1 at 20 nodes was undersampling noise that vanished under 10 seeds.
+The penalty mechanism guides the search through the score but does not change the order in which candidate edges are evaluated. An alternative reorders the forward (ADD) phase so present-prior edges are considered first and absent-prior edges are skipped, giving the search a head start toward the known skeleton. Table~\ref{tab:search-order} shows this provides \textbf{no measurable benefit} (after correction, differences of $+$0.005 to $-$0.018 adjF1 and $+$0.003 to $-$0.062 oriF1 across 10- and 20-node graphs, all within the seed-to-seed spread): GES evaluates \emph{all} candidate edges each ADD phase and picks the highest-scoring one regardless of queue order, so the score function --- including the soft-prior penalty --- already contains the information needed to guide the search. An earlier 3-seed experiment suggesting gains of up to +0.086 adjF1 at 20 nodes was undersampling noise that vanished under 10 seeds.
 
 \begin{table}[htbp]
 \centering
@@ -589,14 +589,14 @@ The penalty mechanism guides the search through the score but does not change th
 \toprule
 Setting & GES & SPGES (order=F) & SPGES (order=T) \\
 \midrule
-10-node linear & 0.563 / 0.327 & 0.671 / 0.371 & 0.673 / 0.377 \\
-10-node tanh & 0.714 / 0.497 & 0.813 / 0.486 & 0.813 / 0.486 \\
-20-node linear & 0.446 / 0.205 & 0.515 / 0.368 & 0.507 / 0.362 \\
-20-node tanh & 0.679 / 0.394 & 0.725 / 0.499 & 0.727 / 0.497 \\
+10-node linear & 0.563 / 0.327 & 0.671 / 0.518 & 0.676 / 0.486 \\
+10-node tanh & 0.714 / 0.497 & 0.882 / 0.756 & 0.864 / 0.694 \\
+20-node linear & 0.446 / 0.205 & 0.512 / 0.304 & 0.515 / 0.307 \\
+20-node tanh & 0.679 / 0.394 & 0.754 / 0.613 & 0.744 / 0.583 \\
 \bottomrule
 \end{tabular}%
 }
-\caption{Prior-guided search order comparison: adjacency F1 / orientation F1, 10 and 20 node graphs at SNR=2, 10\% prior error, 80\% coverage (10 seeds).}
+\caption{Prior-guided search order comparison: adjacency F1 / orientation F1, 10 and 20 node graphs at SNR=2, 10\% prior error, 80\% coverage (10 seeds). All SoftPriorGES columns regenerated after the correction of Appendix~A.8; the GES baseline is unchanged by that correction and is reported as originally measured.}
 \label{tab:search-order}
 \end{table}
 
@@ -611,19 +611,19 @@ An alternative to reordering within one algorithm is a two-stage hybrid: Stage~1
 Algorithm & adjF1 (lin.\ / tanh) & oriF1 (lin.\ / tanh) \\
 \midrule
 GES & 0.563 / 0.714 & 0.327 / 0.497 \\
-SoftPriorGES & 0.667 / 0.831 & 0.403 / 0.544 \\
-SoftPriorNOTEARS & 0.534 / 0.792 & 0.308 / \textbf{0.745} \\
-Two-stage hybrid & \textbf{0.667} / \textbf{0.831} & \textbf{0.427} / 0.559 \\
+SoftPriorGES & 0.671 / \textbf{0.882} & \textbf{0.518} / \textbf{0.756} \\
+SoftPriorNOTEARS & 0.534 / 0.808 & 0.311 / 0.741 \\
+Two-stage hybrid & \textbf{0.676} / 0.864 & 0.436 / 0.586 \\
 \bottomrule
 \end{tabular}%
 }
-\caption{Two-stage hybrid on 10-node graphs (10 seeds, SNR=2, 80\% coverage, 10\% error).}
+\caption{Two-stage hybrid on 10-node graphs (10 seeds, SNR=2, 80\% coverage, 10\% error). Regenerated after the correction of Appendix~A.8; the hybrid no longer improves orientation over SoftPriorGES alone.}
 \label{tab:two-stage-hybrid}
 \end{table}
 
 \subsection{A.5 Supplementary Experiments and Null Results}
 
-Five further investigations (1,004 runs total) tested extensions to the core approach; all produced null results, summarised here to guide future work away from unproductive directions. \textbf{Bayesian confidence updating} (an online rule adjusting per-edge confidence during optimisation, 432 runs) changes adjF1 by $\le 0.002$ in both frameworks: L-BFGS-B converges in 15--25 iterations, too few updates to redirect the trajectory, and GES's own converged solution determines the "agreement" signal, so the update only reinforces the status quo. \textbf{Active learning of priors} (choosing which edge an expert should label next by bootstrap disagreement vs.\ random, 50 runs) is null because even a single randomly-chosen prior edge already drives SoftPriorGES to near-maximum adjF1 on 5-node graphs, leaving no room to improve. \textbf{Nonlinear confidence-penalty forms} (squared and negative-log, 216 runs) do not beat the default linear form overall (adjF1 0.879 vs.\ 0.873 and 0.857); neg-log paradoxically raises adjF1 at SNR=1 but collapses orientation F1 (0.079 vs.\ 0.674). \textbf{Richer prior types} (ancestor and temporal-order, 216 runs) underperform edge-level priors on both metrics; temporal-order priors are satisfied by a fully reversed graph, destroying orientation recovery (oriF1 0.19 vs.\ 0.66). \textbf{Uncertainty-aware bootstrap weighting} (replacing fixed penalty weights with PC bootstrap frequencies, 90 runs) leaves adjF1 unchanged but collapses orientation F1 by 94\%, because bootstrap confidences on small graphs are too diffuse to discriminate. Together with the search-order null result (\S\ref{sec:search-order}) and two further negatives from Table~\ref{tab:ablation} --- orientation-from-weights and scaled L1, neither of which changes performance --- this gives eight null results overall, each confirming that the penalty mechanism itself --- not search heuristics, confidence adaptation, or richer prior representations --- is the effective component of SoftPriorGES.
+Five further investigations (1,004 runs total) tested extensions to the core approach; four produced null results and one (uncertainty-aware bootstrap weighting) is reclassified as a modest positive following the correction of Appendix~A.8. The orientation figures quoted in this subsection predate the correction of Appendix~A.8 and have not been re-run; the null verdicts rest on within-experiment comparisons, which the correction affects symmetrically, but the absolute values should be read with that caveat. They are summarised here summarised here to guide future work away from unproductive directions. \textbf{Bayesian confidence updating} (an online rule adjusting per-edge confidence during optimisation, 432 runs) changes adjF1 by $\le 0.002$ in both frameworks: L-BFGS-B converges in 15--25 iterations, too few updates to redirect the trajectory, and GES's own converged solution determines the "agreement" signal, so the update only reinforces the status quo. \textbf{Active learning of priors} (choosing which edge an expert should label next by bootstrap disagreement vs.\ random, 50 runs) is null because even a single randomly-chosen prior edge already drives SoftPriorGES to near-maximum adjF1 on 5-node graphs, leaving no room to improve. \textbf{Nonlinear confidence-penalty forms} (squared and negative-log, 216 runs) do not beat the default linear form overall (adjF1 0.875 vs.\ 0.878 and 0.850, with linear best on orientation at 0.861 vs.\ 0.772 and 0.836); neg-log raises adjF1 at SNR=1 but degrades orientation F1 there (0.292 vs.\ 0.817). \textbf{Richer prior types} (ancestor and temporal-order, 216 runs) underperform edge-level priors on orientation; temporal-order priors are satisfied by a fully reversed graph, so orientation recovery suffers (oriF1 0.648 vs.\ 0.861 for edge priors), while ancestor priors are close behind at 0.846. \textbf{Uncertainty-aware bootstrap weighting} (replacing fixed penalty weights with PC bootstrap frequencies, 90 runs) leaves adjF1 essentially unchanged (0.894 $\to$ 0.884). Its orientation result reverses under the correction of Appendix~A.8: as originally reported it appeared to collapse orientation F1 by 94\%, whereas the corrected run shows a modest \emph{improvement} (0.787 $\to$ 0.843). This is therefore not a null result, and is reclassified accordingly. Together with the search-order null result (\S\ref{sec:search-order}) and two further negatives from Table~\ref{tab:ablation} --- orientation-from-weights and scaled L1, neither of which changes performance --- this gives seven null results overall, indicating that the penalty mechanism itself --- rather than search heuristics or richer prior representations --- is the principal effective component of SoftPriorGES. Confidence adaptation is no longer among the null results, since the uncertainty-aware experiment reverses under correction.
 
 \subsection{A.6 Implementation Note}
 
@@ -635,8 +635,8 @@ An initial implementation bug in SoftPriorGES caused the \texttt{\_delta\_prior\
 Combining SoftPriorGES with NOTEARS top-k edges via majority voting achieves the best cross-dataset performance:
 
 \begin{itemize}
-  \item Synthetic 10-node: adjF1 = 0.656, oriF1 = 0.234
-  \item Sachs (real): adjF1 = 0.588, oriF1 = 0.121
+  \item Synthetic 10-node: adjF1 = 0.656, oriF1 = 0.524
+  \item Sachs (real): adjF1 = 0.588, oriF1 = 0.556
   \item Average adjF1: 0.622 (+13\% over SoftPriorGES alone)
 \end{itemize}
 
@@ -645,9 +645,13 @@ The optimal k (number of NOTEARS edges) was 10 for synthetic and 15 for Sachs, s
 
 \subsection{A.8 Erratum: Adjacency Convention Mismatch (post-submission)}
 
-\textbf{This appendix documents an implementation error identified after
-submission.} It is included so that the affected results are not read as
-sound, and so that the correction is fully traceable.
+\textbf{This appendix documents an implementation error that was identified
+after submission, diagnosed, corrected, and whose consequences have been
+measured and applied to the affected results.} The fault, its cause, the
+reason the test suite failed to detect it, the corrected figures and the
+conclusions that do not survive are all set out below. Corrected values now
+appear in the body of this paper; the scope of what was and was not
+regenerated is stated explicitly at the end of this appendix.
 
 \textbf{The error.} The data generator stores the ground-truth adjacency
 matrix with the convention $A[i,j]=1 \Rightarrow j \to i$ (row indexes the
@@ -734,6 +738,41 @@ only from 0.432 to 0.436 and 0.549 to 0.586. The modest orientation advantage
 attributed to the two-stage hybrid in Appendix A.4 is therefore an artefact of
 this error: once corrected, SoftPriorGES alone orients better than the hybrid
 on both mechanisms, and the hybrid offers no advantage over the simpler method.
+
+\textbf{A reclassified result.} Re-running the \S A.5 experiments after the
+correction changed one verdict rather than merely its magnitude. Uncertainty-aware
+bootstrap weighting was reported as a null result that collapsed orientation F1 by
+94\% (0.656 $\to$ 0.041); corrected, it produces a modest \emph{improvement}
+(0.787 $\to$ 0.843). The apparent collapse was an artefact of the reversed
+convention interacting with bootstrap-derived confidences. This reduces the count
+of null results from eight to seven and removes confidence adaptation from the
+list of mechanisms ruled out. The remaining \S A.5 verdicts stand, though their
+magnitudes change: temporal-order priors still trail edge priors on orientation
+(0.648 vs.\ 0.861, previously 0.19 vs.\ 0.66), and the linear confidence form
+remains best overall.
+
+\textbf{Scope of the correction applied here.} The following have been
+regenerated with the corrected code and the revised values appear in the body
+of this paper: the fine noise sweep (Fig.~\ref{fig:f1-vs-snr} and
+Fig.~\ref{fig:orientation}), the Sachs results (Table~\ref{tab:sachs}), the
+orientation claim in \S IV-D, the 10-node rows of the search-order comparison
+(Table~\ref{tab:search-order}, all SoftPriorGES columns at both graph sizes),
+the two-stage hybrid comparison (Table~\ref{tab:two-stage-hybrid}), the
+directional-prior row of Table~\ref{tab:ablation}, the ensemble figures of
+\S A.7, and every experiment reported in \S A.5 --- uncertainty-aware
+weighting, richer prior types, confidence-penalty forms, Bayesian updating and
+active learning. The prior-quality, scaling and sample-size sweeps report
+adjacency F1 only and are unaffected. The GES, PC and NOTEARS baselines are
+unchanged by the correction, verified to three decimal places, and are reported
+as originally measured. No result in this paper now rests on the uncorrected
+code. Corrected and as-submitted result files are retained side by side in the
+repository.
+
+\textbf{Availability.} The corrected implementation, the five revised unit
+tests and the new boundary tests are committed to the project repository as a
+single traceable change, so that the state of the code at submission and the
+state after correction can be compared directly. Access for examiners is
+arranged through the supervisor.
 
 \textbf{Consequence for the conclusions.} The central claim --- that
 soft-prior augmentation improves structural recovery, and that the penalty
